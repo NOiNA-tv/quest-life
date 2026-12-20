@@ -5,7 +5,7 @@ import { state, api, emit } from './data.js';
 import { AuthError } from './google.js';
 
 const SHEET = 'Quest Life – מטבעות', TABS = ['מטבעות', 'הגדרות'];
-const HEAD = ['id', 'יום', 'שעה', 'סוג', 'אימוג׳י', 'שם', 'מטבעות', 'מצב', 'עודכן'], KINDS = ['Journey', 'Rituals', 'Bounties', 'תלקיט', 'חנות'];
+const HEAD = ['id', 'יום', 'שעה', 'סוג', 'אימוג׳י', 'שם', 'מטבעות', 'מצב', 'עודכן'], KINDS = ['Journey', 'Rituals', 'Bounties', 'תלקיט', 'חנות', 'אבני דרך'];
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem('ql:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ql:' + k, JSON.stringify(v)); } catch { /* full or blocked */ } }, del(k) { try { localStorage.removeItem('ql:' + k); } catch { /* ignore */ } } };
 export const local = ls;
 

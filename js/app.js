@@ -12,9 +12,12 @@ import { pickEmoji, usedEmoji } from './emojipick.js';
 import { esc, ymd, fromYmd, addDays, hm, dayName, longDate, relDayLabel, countdown, uid, daysBetween, haptic as buzz } from './util.js';
 import { ECO, ECO_TEXT, ECO_GROUPS, LEVELS, gday, tier, habitCoins, eventCoins, eventLevel, lastMark, guess, split } from './coins.js';
 import { L, local, open, put, drop, has, ever, pref, setPref, dayRows, sum, total, sync, recount } from './ledger.js';
-import { $, still, cap, now, COL, SRC, sound, play, burst, flying, ground, drawFx, drawBar, tabFrom, wipe, W, dots, orb, heat, spinCoin } from './fx.js';
+import { $, still, cap, now, COL, SRC, sound, play, burst, boing, flying, ground, drawFx, drawBar, tabFrom, wipe, W, dots, orb, heat, spinCoin } from './fx.js';
 import * as statistics from './stats.js';
 import * as shop from './shop.js';
+import * as miles from './miles.js';
+import * as gallery from './gallery.js';
+import { celebrate, staging, drawStage } from './stage.js';
 
 const back = auth.handleRedirect(), NAMES = ['Journey', 'Rituals', 'Bounties'];
 let ago = 0, drag = null, peek = null, day = gday(), tab = 1, editing = false, moreT = false, sky = 0, spin = 0, wx = null, dig = null, pane = '', popped = null, ready = null;
@@ -23,7 +26,8 @@ const haptic = ms => { if (local.get('hap') !== 0) buzz(ms); }, theme = () => { 
 const pile = new QL.Pile($('#pile'), .65); pile.set(0, 0, true);
 
 // signed in before, but the sign-in ran out: hop to Google quietly
-if (auth.shouldSilentRefresh()) auth.login({ silent: true }); else boot();
+const online = () => navigator.onLine !== false;
+if (auth.shouldSilentRefresh() && online()) auth.login({ silent: true }); else boot();
 
 /* ---------- what there is to do today ---------- */
 const rituals = sorted;
@@ -47,9 +51,9 @@ const level = t => pref('lvl:' + t.id) || guess(t.title), tId = t => `t|${t.id}`
 /* ---------- earning and giving back ---------- */
 const SAY = { none: 'קווסט הושלם!', month: 'פעם נוספת החודש!', week: 'שוב השבוע!', day: 'יומיים ברצף!' };
 function award(row, el, say, delay = 0) { put({ day: key(), ...row }); if (el) { burst(row.id, row.c, el, delay); if (!delay) popped = el.dataset.id; } if (say) say1(row.e, say, row.n, row.c); haptic(12); }
-function refund(id, e, text, name) { ground(id); const c = drop(id); play('undo'); say1(e, text, name, -c, true); }
+function refund(id, e, text, name, more = 0) { ground(id); const c = drop(id); play('undo'); const m = tally() + more; say1(e, text, m ? `${name}, וגם אבן דרך` : name, -c - m, true); }
 async function can() { // marks wait for the first sync, so they never land on an old copy of the habits
-  if (state.mode === 'away') { plain('צריך להתחבר שוב לגוגל כדי לסמן'); return false; }
+  if (state.mode === 'away') { plain(online() ? 'צריך להתחבר שוב לגוגל כדי לסמן' : 'אין אינטרנט. אפשר יהיה לסמן כשהחיבור יחזור'); return false; }
   if (ready) await ready;
   if (state.mode === 'live' && !H.known) { plain('הטקסים עוד לא נטענו מגוגל. כדאי לנסות שוב בעוד רגע'); return false; }
   return state.mode !== 'away';
@@ -58,22 +62,50 @@ const PAST = ['', 'אתמול', 'שלשום'];
 async function markHabit(h, el) {
   const g = ago, d = seenDay(), k = ymd(d); if (!await can()) return; const n = valueOn(h, d) + 1;
   const t = tier(lastMark(H.log, h.id, d), d), row = { id: hId(h, n, k), k: 1, e: h.emoji, n: h.name, c: habitCoins(eco(), t, n, lvlH(h)) }; setValue(h.id, d, n);
-  if (g) { popped = h.id; play('done'); award({ ...row, day: k, t: +d + 12 * 36e5 }, null, `נוסף ל${PAST[g]}!`); return shield(); } // those coins belong to that day's pile, so nothing flies to today's
-  award(row, el, n > 1 ? `פעם ${n} היום!` : SAY[t]); shield();
+  if (g) { popped = h.id; play('done'); award({ ...row, day: k, t: +d + 12 * 36e5 }, null, `נוסף ל${PAST[g]}!`); return ritualMiles(h, n, d, row.id); } // those coins belong to that day's pile, so nothing flies to today's
+  award(row, el, n > 1 ? `פעם ${n} היום!` : SAY[t]); ritualMiles(h, n, d, row.id);
 }
-async function unmarkHabit(h) { const d = seenDay(); if (!await can()) return; const n = valueOn(h, d); if (!n) return; setValue(h.id, d, n - 1); refund(hId(h, n, ymd(d)), '↩', 'הסימון בוטל', h.name); shield(); }
+async function unmarkHabit(h) { const d = seenDay(); if (!await can()) return; const n = valueOn(h, d); if (!n) return; setValue(h.id, d, n - 1); const lost = n === 1 ? miles.revoke('house', ymd(d)) + miles.revoke('charged', ymd(d)) : 0; guardian(); refund(hId(h, n, ymd(d)), '↩', 'הסימון בוטל', h.name, lost); }
 const kept = {}; // a reminder that went away with the mark comes back with the undo
 async function markTask(t, el) {
   if (!await can() || String(t.id).startsWith('tmp-')) return; const s = split(t.title, '📝'), r = reminderOf(t.id);
-  if (doneAt(t)) { toggleTask(t.id, { silent: true }); if (kept[t.id] > new Date()) setTaskReminder(t.id, kept[t.id]); return refund(tId(t), '↩', 'הסימון בוטל', s.n); }
-  if (r) kept[t.id] = r.time; toggleTask(t.id, { silent: true }); award({ id: tId(t), k: 2, e: s.e, n: s.n, c: eco()[level(t)] }, el, 'קווסט הושלם!');
+  if (doneAt(t)) { toggleTask(t.id, { silent: true }); const lost = miles.revoke('bounty', key()); if (kept[t.id] > new Date()) setTaskReminder(t.id, kept[t.id]); return refund(tId(t), '↩', 'הסימון בוטל', s.n, lost); }
+  const waited = daysBetween(fromYmd(added(t)), day), open = bounties().now.filter(x => !doneAt(x) && x.id !== t.id).length; if (r) kept[t.id] = r.time; toggleTask(t.id, { silent: true }); award({ id: tId(t), k: 2, e: s.e, n: s.n, c: eco()[level(t)] }, el, 'קווסט הושלם!');
+  const id = tId(t), k = key(); if (r && Math.abs(r.time - new Date()) <= 18e5) happen('dot', id, k, s.n); if (waited > 14) happen('ghost', id, k, s.n); if (!open && dayRows(k).filter(x => x.k === 2).length >= 3) happen('bounty', id, k); tally();
 }
 function collect() { // events that ended pay when the tab opens
   if (state.mode === 'away') return; const l = waiting(); if (!l.length) return; let n = 0;
   l.forEach((e, i) => { const s = split(e.title, '📅'), c = eventCoins(eco(), e), el = document.querySelector(`[data-id="${CSS.escape(evId(e))}"]`); n += c; award({ id: evId(e), day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c }, el, '', i * .35); });
   const s = split(l[0].title, '📅'); say1(l.length > 1 ? '📅' : s.e, l.length > 1 ? `${l.length} אירועים נאספו!` : 'האירוע נאסף!', l.length > 1 ? 'לא היית באחד? אפשר לבטל בכרטיס' : s.n, n);
+  l.forEach(wet); tally();
 }
-function skipEvent(e) { const s = split(e.title, '📅'), id = evId(e); if (has(id)) refund(id, '↩', 'לא הייתי', s.n); else award({ id, day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c: eventCoins(eco(), e) }, document.querySelector(`[data-id="${CSS.escape(id)}"]`), 'בכל זאת הייתי!'); }
+const wet = e => { const w = [wx?.today, wx?.tomorrow].find(x => x?.date === evDay(e)); if (w?.rainMm >= 1 && evDay(e) === key() && e.location && !/https?:|zoom|meet\b/i.test(e.location)) happen('storm', evId(e), key(), split(e.title, '📅').n); };
+function skipEvent(e) { const s = split(e.title, '📅'), id = evId(e); if (has(id)) refund(id, '↩', 'לא הייתי', s.n); else award({ id, day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c: eventCoins(eco(), e) }, document.querySelector(`[data-id="${CSS.escape(id)}"]`), 'בכל זאת הייתי!'); if (has(id)) { wet(e); tally(); } }
+
+/* ---------- milestones ---------- */
+let news = []; // given, and waiting for their moment on screen; until then their coins are not on the pile
+const env = () => ({ rituals, days: id => { let n = 0; for (const k in H.log) if (H.log[k] > 0 && k.endsWith('|' + id) && k.length === id.length + 11) n++; return n; }, hard: r => (r.k === 1 && r.id.startsWith('h|') ? pref('lvl:h:' + r.id.split('|')[2]) === 'hard' : r.c >= eco().hard), start: Object.values(L.rows).reduce((a, r) => (!r.x && r.k < 4 && r.day < a ? r.day : a), key()) });
+const happen = (...a) => news.push(...miles.moment(...a)), medalSum = () => sum(Object.values(L.rows).filter(r => r.k === 5 && !r.x)), pending = () => sum(news.filter(x => has(x.r.id) && x.r.day === key()).map(x => x.r));
+function ritualMiles(h, n, d, id) {
+  const k = ymd(d), c = power(h, d), last = lastMark(H.log, h.id, d), slow = rituals().map(x => ({ x, c: power(x, d) })).filter(x => x.c);
+  if (n === 1) { if (c && last && Math.abs(c.left) <= 2) happen('timing', id, k, h.name); if (!c && last && daysBetween(last, d) > 14) happen('back', id, k, h.name); if (c && slow.length >= 3 && slow.every(x => valueOn(x.x, d) || x.c.left > 0)) happen('charged', id, k);
+    if (rituals().filter(x => valueOn(x, d)).length >= 3 && rituals().every(x => valueOn(x, d) || power(x, d)?.left > 0)) happen('house', id, k); }
+  guardian(); tally();
+}
+function guardian() { shop.shields().forEach(({ r, s }) => { if (s.d) happen('guard', r.id, key(), s.n); }); miles.guard(day).forEach(x => happen('guard', x.id, key(), x.n)); } // a shield that has just saved a week
+function tally(quiet) { // brings the last days in line; → coins of milestones that no longer hold
+  if (state.mode === 'away' || (state.mode === 'live' && (!H.known || !L.prefs.mileAt && L.sync !== 'ok'))) return 0; const was = medalSum(), n0 = news.length, e = env(), begin = !pref('mileAt');
+  for (let i = quiet || 2; i >= 0; i--) { const d = addDays(day, -i); if (ymd(d) >= e.start) news.push(...miles.check(d, e)); } news.push(...miles.long(day, e, begin)); if (begin) setPref('mileAt', key());
+  if (quiet) news = []; const won = sum(news.slice(n0).map(x => x.r)), lost = was + won - medalSum(); news = news.filter(x => has(x.r.id)); if (news.length) herald(); return Math.max(0, lost);
+}
+let hw = 0; function herald() { clearTimeout(hw); hw = setTimeout(() => { // one great one a day takes the screen, the rest share a toast
+  news = news.filter(x => has(x.r.id)); if (!news.length) return emit(); if (document.hidden || $('#splash') || staging() || $('#toast').classList.contains('in')) return herald();
+  const great = pref('big') === key() ? null : news.filter(x => x.m.how).sort((a, b) => b.m.c - a.m.c)[0];
+  if (great) { if (dlg.open) return herald(); setPref('big', key()); return celebrate(great.m, great.label, great.r.c, () => { news = news.filter(x => x !== great); if (great.r.c && great.r.day === key()) burst(great.r.id, great.r.c, $('#today')); emit(); if (news.length) herald(); }); }
+  const l = news, c = sum(l.map(x => x.r)), m = l.map(x => x.m).sort((a, b) => b.c - a.c); news = []; medal = m[0]; play('stage'); haptic(12);
+  pill(`<canvas class="te" width="48" height="48"></canvas><span class="tx"><bdi>${l.length > 1 ? `${l.length} אבני דרך!` : m[0].n}</bdi><small${l.length > 1 ? ' dir="ltr" style="text-align:right"' : ''}>${esc(l.length > 1 ? m.map(x => x.n).join(' · ') : l[0].label || m[0].d)}</small></span><span class="tn">${c ? '+' + c : ''}</span>`, false, 4600);
+  l.filter(x => x.r.c && x.r.day === key()).forEach(x => burst(x.r.id, x.r.c, $('#toast'))); emit(); }, 400); }
+let medal = null;
 
 // marks made elsewhere (the older app, Google Tasks) get their coins too, quietly
 function reconcile() {
@@ -93,7 +125,7 @@ async function digest() {
   let read = []; try { read = JSON.parse(localStorage.getItem('dd-read-' + id)) || []; } catch { /* nothing read */ } read = dig.ids.filter(x => read.includes(x)); dig.n = dig.ids.length; dig.r = read.length;
   if (state.mode === 'live') { if (!pref('digStart')) setPref('digStart', { id, had: read }); // what was read before the game began doesn't pay
     const had = pref('digStart'), fresh = read.filter(x => !(had.id === id && had.had.includes(x)) && !ever(`g|${id}|${x}`)); fresh.forEach(x => put({ id: `g|${id}|${x}`, day: key(), k: 3, e: '📰', n: 'פריט בתלקיט', c: eco().dig })); let n = fresh.length * eco().dig;
-    if (dig.n && dig.r === dig.n && !(had.id === id && had.had.length === dig.n) && !ever(`g|${id}|end`)) { n += eco().digEnd; put({ id: `g|${id}|end`, day: key(), k: 3, e: '🏆', n: 'התלקיט הושלם', c: eco().digEnd }); } if (n) say1('📰', dig.r === dig.n ? 'התלקיט הושלם!' : 'קראת בתלקיט', fresh.length === 1 ? 'פריט אחד' : `${fresh.length} פריטים`, n); }
+    if (dig.n && dig.r === dig.n && !(had.id === id && had.had.length === dig.n) && !ever(`g|${id}|end`)) { n += eco().digEnd; put({ id: `g|${id}|end`, day: key(), k: 3, e: '🏆', n: 'התלקיט הושלם', c: eco().digEnd }); } if (n) say1('📰', dig.r === dig.n ? 'התלקיט הושלם!' : 'קראת בתלקיט', fresh.length === 1 ? 'פריט אחד' : `${fresh.length} פריטים`, n); if (has(`g|${id}|end`) && L.rows[`g|${id}|end`].day === key()) happen('page', `g|${id}|end`, key()); tally(); }
   emit();
 }
 
@@ -134,7 +166,7 @@ function render() {
   wear(); tempt(); const html = panes(); if (html !== pane && !W.hid && !drag) { pane = html; const f = document.activeElement?.closest?.('#pane [data-h],#pane [data-t]')?.parentElement.dataset.id; $('#pane').innerHTML = html; if (popped) { document.querySelector(`#pane [data-id="${CSS.escape(popped)}"]`)?.classList.add('pop'); popped = null; } if (f) document.querySelector(`#pane [data-id="${CSS.escape(f)}"] button`)?.focus({ preventScroll: true }); }
   $('#dn').textContent = dayName(day); $('#dd').textContent = longDate(day); next(); light(); alarm();
   const p = dig?.n ? Math.round(dig.r / dig.n * 100) : 0; $('#digb i').style.width = p + '%'; $('#digb').setAttribute('aria-valuenow', p); $('#digl').hidden = !dig?.n; $('#diga>span').textContent = p === 100 ? '✓' : '¶'; $('#digl>bdi').textContent = dig?.n ? `${dig.r}/${dig.n}` : ''; if (!demo()) $('#diga').href = DIGEST_URL;
-  const n = $('#note'); n.hidden = state.mode === 'live' && !state.error; if (!n.hidden) n.innerHTML = state.mode === 'live' ? '<span>גוגל לא ענה. מוצג מה שנשמר במכשיר.</span><button data-retry>שוב</button>' : `<span>${demo() ? 'אלה נתונים לדוגמה.' : 'החיבור לגוגל פג.'}</span><button data-login>חיבור לגוגל</button>`;
+  const n = $('#note'); n.hidden = state.mode === 'live' && !state.error; if (!n.hidden) n.innerHTML = state.mode === 'live' ? `<span>${online() ? 'גוגל לא ענה' : 'אין אינטרנט'}. מוצג מה שנשמר במכשיר.</span><button data-retry>שוב</button>` : `<span>${demo() ? 'אלה נתונים לדוגמה.' : online() ? 'החיבור לגוגל פג.' : 'אין אינטרנט. מוצג מה שנשמר במכשיר.'}</span>${online() ? '<button data-login>חיבור לגוגל</button>' : ''}`;
   land();
 }
 let hot = null, hotEnd = 0, hotHtml = ''; // a ritual whose time has passed: a short event above the day, like the ones games run
@@ -184,8 +216,8 @@ function swap(el, o) { // el takes o's place, and the ones between slide over
   const all = [...el.parentElement.children], was = new Map(all.map(q => [q, [q.offsetLeft, q.offsetTop]])); if (all.indexOf(o) > all.indexOf(el)) o.after(el); else o.before(el); haptic(6);
   if (!still) for (const [q, [x, y]] of was) { const dx = x - q.offsetLeft, dy = y - q.offsetTop; if (q !== el && (dx || dy)) q.animate([{ translate: `${dx}px ${dy}px`, scale: '1.06 .94' }, { translate: '0 0', scale: '1 1' }], { id: 'slide', duration: 170, easing: 'steps(6)' }); }
 }
-const settle = el => { reorder([...el.parentElement.children].map(q => q.dataset.id)); pane = panes(); }; // what's on screen already is the new order
-function dropIt() { const g = drag; if (!g) return; const el = g.el, at = el.style.translate; el.classList.remove('drag'); el.style.translate = el.style.scale = ''; drag = null; if (!el.isConnected) return; if (g.moved) settle(el); play('land'); spring(el, [{ translate: at, scale: '1.1 1.1' }, { translate: '0 0', scale: '1.18 .8', offset: .4 }, { scale: '.92 1.1', offset: .7 }, { scale: '1 1' }]); render(); }
+const placed = el => { reorder([...el.parentElement.children].map(q => q.dataset.id)); pane = panes(); }; // what's on screen already is the new order
+function dropIt() { const g = drag; if (!g) return; const el = g.el, at = el.style.translate; el.classList.remove('drag'); el.style.translate = el.style.scale = ''; drag = null; if (!el.isConnected) return; if (g.moved) placed(el); play('land'); spring(el, [{ translate: at, scale: '1.1 1.1' }, { translate: '0 0', scale: '1.18 .8', offset: .4 }, { scale: '.92 1.1', offset: .7 }, { scale: '1 1' }]); render(); }
 $('#pane').addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-h]'), el = b?.closest('.q'); if (!b || drag || !e.isPrimary || b.dataset.s || e.button) return; const x = e.clientX, y = e.clientY; let wait = 0;
   const off = () => { clearTimeout(wait); removeEventListener('pointermove', mv); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); dropIt(); };
@@ -194,7 +226,7 @@ $('#pane').addEventListener('pointerdown', e => {
   wait = setTimeout(() => { if (!el.isConnected) return off(); if (editing) { if (state.mode === 'away') { off(); return plain('צריך להתחבר שוב לגוגל כדי לסדר'); } lift(el, e); } else { held = 1; haptic(20); editing = true; ago = 0; off(); render(); } }, editing ? 220 : 480);
 });
 $('#pane').addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
-$('#pane').addEventListener('keydown', e => { const n = editing && { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 4, ArrowUp: -4 }[e.key], el = n && e.target.closest('.ed .q'); if (!el) return; e.preventDefault(); const all = [...el.parentElement.children], o = all[cap(all.indexOf(el) + n, 0, all.length - 1)]; if (o !== el) { swap(el, o); settle(el); el.querySelector('button').focus(); } });
+$('#pane').addEventListener('keydown', e => { const n = editing && { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 4, ArrowUp: -4 }[e.key], el = n && e.target.closest('.ed .q'); if (!el) return; e.preventDefault(); const all = [...el.parentElement.children], o = all[cap(all.indexOf(el) + n, 0, all.length - 1)]; if (o !== el) { swap(el, o); placed(el); el.querySelector('button').focus(); } });
 let went2 = false; document.addEventListener('click', e => { if (e.target.closest('[data-out],#next')) went2 = true; }); // back from the calendar: look again
 $('#pane').onclick = e => {
   if (held) { held = 0; return; } const b = e.target.closest('button'); if (!b || W.hid) return; const d = b.dataset, box = b.closest('[data-id]');
@@ -205,7 +237,7 @@ $('#pane').onclick = e => {
 const clock = (d, t) => { const [h, m] = t.split(':'), x = fromYmd(d); x.setHours(h, m); return x; };
 async function retime(t) { if (!await can()) return; const r = reminderOf(t.id); if (!r) return; const v = await pickTime(hm(r.time)); if (v === undefined) return; if (v === null) return setTaskReminder(t.id, null); let at = clock(ymd(r.time), v); if (at < new Date()) { at = clock(ymd(new Date()), v); if (at < new Date()) at = addDays(at, 1); } setTaskReminder(t.id, at); }
 $('#note').onclick = e => { if (e.target.closest('[data-login]')) connect(); else if (e.target.closest('[data-retry]')) load(); };
-$('#today').onclick = () => daySheet(key()); $('#bank').onclick = () => stats(); $('#set').onclick = () => settings();
+let hopT = 0; $('#today').onclick = () => { if (!pile.amount || still) return daySheet(key()); boing(pile); clearTimeout(hopT); hopT = setTimeout(() => { if (!dlg.open) daySheet(key()); }, 420); }; $('#bank').onclick = () => stats(); $('#set').onclick = () => settings();
 const connect = () => (/^(localhost|127\.)/.test(location.hostname) ? plain('החיבור לגוגל יעבוד כשהאפליקציה תעלה לכתובת שלה') : auth.login({ silent: false }));
 
 /* ---------- sheets ---------- */
@@ -242,20 +274,19 @@ function editor(kind, it) { // one modal for rituals and bounties, new or existi
   draw(); if (!it) nm.focus();
 }
 
-const TILE = COL.map(c => dots(c, .8)), mins = r => hm(new Date(r.t));
+const tone = r => (r.k === 5 ? 4 : r.k), TILE = COL.map(c => dots(c, .8)), mins = r => hm(new Date(r.t));
 function daySheet(d, from) { // from: where on the statistics page to come back to
   const raw = dayRows(d), l = []; for (const r of raw) { const p = l.at(-1); if (r.k === 3 && p?.k === 3 && r.n === p.one) { p.c += r.c; p.q++; p.n = `${p.q} פריטים בתלקיט`; } else l.push({ ...r, q: 1, one: r.n }); } // a reading session is one line
-  const n = sum(raw), mx = Math.max(1, ...l.map(r => r.c)), by = [0, 1, 2, 3].map(k => sum(raw.filter(r => r.k === k))), D = fromYmd(d);
-  const $$ = sheet(`<div class="hd"><div><small>${relDayLabel(D, day)}, ${dayName(D)} ${longDate(D)}</small><b>${n.toLocaleString('en-US')}</b></div><canvas></canvas>${X}</div>${l.length ? `<div class="run" tabindex="0" role="img" aria-label="מהלך היום">${l.map(r => `<div><b>${r.c}</b><span>${esc(r.e)}</span><i style="height:${Math.round((16 + r.c / mx * 74) / 2) * 2}px;background-image:${TILE[r.k]};background-color:${COL[r.k]}55"></i><small>${mins(r)}</small></div>`).join('')}</div><div class="src">${SRC.map((s, k) => (by[k] ? `<span><i style="background:${COL[k]}"></i>${s} <bdi>${by[k]}</bdi></span>` : '')).join('')}</div><ol>${l.map(r => `<li><time>${mins(r)}</time><span>${esc(r.e)}</span><span>${esc(r.n)}</span><b style="color:${COL[r.k]}">+${r.c}</b></li>`).join('')}</ol>` : `<p class="none">${d === key() ? 'עוד אין מטבעות היום. הקווסט הראשון שיסומן יופיע כאן.' : 'יום של מנוחה. לא נאספו מטבעות.'}</p>`}${from ? '<button class="del" data-b style="color:#8fe6f3">חזרה לסטטיסטיקה</button>' : ''}`, 'המטבעות של היום');
-  const p = new QL.Pile($$('.hd canvas'), .65); p.set(n, now()); live = t => p.draw(t); if (n) play('pour'); if (from) $$('[data-b]').onclick = () => stats(from);
+  const n = sum(raw), mx = Math.max(1, ...l.map(r => r.c)), by = SRC.map((s, k) => sum(raw.filter(r => tone(r) === k))), D = fromYmd(d);
+  const $$ = sheet(`<div class="hd"><div><small>${relDayLabel(D, day)}, ${dayName(D)} ${longDate(D)}</small><b>${n.toLocaleString('en-US')}</b></div><canvas></canvas>${X}</div>${l.length ? `<div class="run" tabindex="0" role="img" aria-label="מהלך היום">${l.filter(r => r.c).map(r => `<div><b>${r.c}</b><span>${esc(r.e)}</span><i style="height:${Math.round((16 + r.c / mx * 74) / 2) * 2}px;background-image:${TILE[tone(r)]};background-color:${COL[tone(r)]}55"></i><small>${mins(r)}</small></div>`).join('')}</div><div class="src">${SRC.map((s, k) => (by[k] ? `<span><i style="background:${COL[k]}"></i>${s} <bdi>${by[k]}</bdi></span>` : '')).join('')}</div><ol>${l.map(r => `<li><time>${mins(r)}</time><span>${esc(r.e)}</span><span>${esc(r.n)}</span><b style="color:${COL[tone(r)]}">${r.c ? '+' + r.c : ''}</b></li>`).join('')}</ol>` : `<p class="none">${d === key() ? 'עוד אין מטבעות היום. הקווסט הראשון שיסומן יופיע כאן.' : 'יום של מנוחה. לא נאספו מטבעות.'}</p>`}${from ? '<button class="del" data-b style="color:#8fe6f3">חזרה לסטטיסטיקה</button>' : ''}`, 'המטבעות של היום');
+  const p = new QL.Pile($$('.hd canvas'), .65); p.set(n, now()); live = t => p.draw(t); if (n) play('pour'); $$('.hd canvas').onclick = () => boing(p); if (from) $$('[data-b]').onclick = () => stats(from);
 }
 
-function stats(back) { const $$ = sheet(statistics.html(X), 'סטטיסטיקה', 'full st'), draw = statistics.mount($$('div'), { day, dig, look: LOOK, back, onDay: daySheet, onShop: market }); live = t => draw(t, sky); }
+function stats(back) { const $$ = sheet(statistics.html(X), 'סטטיסטיקה', 'full st'), draw = statistics.mount($$('div'), { day, dig, look: LOOK, back, onDay: daySheet, onShop: market, onMiles: at => gallery.page({ sheet, X, back: () => stats(at), draw: f => { live = f; } }), env: env() }); live = t => draw(t, sky); }
 
 /* ---------- the shop: only from the statistics page, or from its own toast ---------- */
-const market = () => shop.page({ day, key, sheet, X, rituals, back: () => stats(), say: say1, ready: () => ready, guard: shield, worn: wear, draw: f => { live = t => f(t, sky); }, view: (k, v) => { const l = { ...LOOK, px: 1.5, sky: k === 'sky' ? (v === 'real' ? '' : v) : '' }; if (k === 'scheme') return { ...l, palette: QL.SCHEMES[v].pal, time: 'evening', weather: 'sun' }; return veil(l); } });
+const market = () => shop.page({ day, key, sheet, X, rituals, back: () => stats(), say: say1, ready: () => ready, bought: (id, g) => { if (id?.startsWith('s|shield|')) guardian(); else if (g && !g.v) happen('treat', id, key(), g.n); tally(); }, worn: wear, draw: f => { live = t => f(t, sky); }, view: (k, v) => { const l = { ...LOOK, px: 1.5, sky: k === 'sky' ? (v === 'real' ? '' : v) : '' }; if (k === 'scheme') return { ...l, palette: QL.SCHEMES[v].pal, time: 'evening', weather: 'sun' }; return veil(l); } });
 function wear() { if (!shop.dress(LOOK)) return; pile.sp = QL.flat(); light(); }
-function shield() { const l = shop.guard(day, habitById); l.forEach(x => setTimeout(() => { play('stage'); pill(`<span class="te">🛡️</span><span class="tx">מגן הרצף עבד!<small>${esc(x.n)}: יום ${dayName(fromYmd(x.d))} מכוסה</small></span><span></span>`, false, 4200); }, 3600)); }
 let told = null, waits = false; function tempt() { // a prize has just come within reach
   if (booting || waits) return; const r = shop.ripe().map(g => g.id); told ??= demo() ? r : local.get('told') || []; const save = () => { if (!demo()) local.set('told', told); };
   if (told.some(x => !r.includes(x))) { told = told.filter(x => r.includes(x)); save(); } if (!r.some(x => !told.includes(x))) return; waits = true;
@@ -270,7 +301,7 @@ const PAGES = {
   coins: ['🪙', 'כמה מטבעות', () => `${['easy', 'base', 'hard'].map(k => eco()[k]).join(' · ')}`, () => ECO_GROUPS.map(([n, l]) => `<h3>${n}</h3>${n === 'אירועים' ? `<p>אירוע מתחיל ב־${eco().base} וגדל עם האורך. התווית נקבעת לפי הסכום: עד ${eco().base} קל, מ־${eco().hard} קשה.</p>` : ''}<div class="f">${l.map(k => `<label for="e-${k}">${ECO_TEXT[k]}</label><input type="number" inputmode="numeric" min="0" max="5000" step="5" id="e-${k}" value="${eco()[k]}">`).join('')}</div>`).join('') + '<p><small>שינוי כאן משפיע על סימונים חדשים. מה שכבר נאסף נשאר.</small></p><button class="del" data-r style="color:#8fe6f3">חזרה לערכים המקוריים</button>'],
   cals: ['📅', 'יומנים', () => `${state.cals.filter(c => !offCals().includes(c.id)).length} מתוך ${state.cals.length}`, () => `<p>רק אירועים מיומנים דלוקים מופיעים ב־Journey ומביאים מטבעות.</p>${state.cals.map(c => sw('cal:' + c.id, !offCals().includes(c.id), esc(c.name))).join('')}`],
   sound: ['🔊', 'צליל ורטט', () => (sound.v ? pct() : 'מושתק'), () => `<h3>עוצמה</h3><input type="range" min="0" max="1" step=".05" value="${sound.v}" aria-label="עוצמת הצליל">${sw('hap', local.get('hap') !== 0, 'רטט בסימון קווסט')}`],
-  look: ['🎨', 'מראה', () => THEMES.find(x => x[0] === (local.get('theme') || ''))[1], () => `<h3>בהיר או כהה</h3>${choice('theme', THEMES, local.get('theme') || '')}${sw('splash', local.get('splash') !== 0, 'אנימציית פתיחה')}<button class="big" data-peek>הצגת באנר ״קווסט דחוף״ לדוגמה</button>`],
+  look: ['🎨', 'מראה', () => THEMES.find(x => x[0] === (local.get('theme') || ''))[1], () => `<h3>בהיר או כהה</h3>${choice('theme', THEMES, local.get('theme') || '')}${sw('splash', local.get('splash') !== 0, 'אנימציית פתיחה')}${matchMedia('(display-mode: standalone)').matches ? '' : install ? '<button class="big" data-inst>התקנה על הטלפון</button>' : '<h3>התקנה על הטלפון</h3><p>בתפריט של Chrome (⋮): ״הוספה למסך הבית״.</p>'}<button class="big" data-peek>הצגת באנר ״קווסט דחוף״ לדוגמה</button>`],
 };
 function settings(at) {
   if (!at) { const $$ = sheet(`<div class="hd"><h2>הגדרות</h2>${X}</div><nav class="menu">${Object.entries(PAGES).map(([k, [e, n, v]]) => `<button data-k="${k}"><span>${e}</span><b>${n}</b><small>${v()}</small><i aria-hidden="true">‹</i></button>`).join('')}</nav><p><small>Quest Life ${APP_VERSION}</small></p>`, 'הגדרות'); $$('.menu').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { play('tab'); settings(b.dataset.k); } }; return; }
@@ -279,27 +310,27 @@ function settings(at) {
   pg.oninput = e => { if (e.target.type === 'range') { sound.v = +e.target.value; local.set('vol', sound.v); } };
   pg.onchange = e => { if (e.target.type === 'range') return play('clink'); const v = Math.round(+e.target.value), k = e.target.id.slice(2); if (e.target.value === '' || !(v >= 0 && v <= 5000)) { e.target.value = eco()[k]; return; } setPref('eco', { ...pref('eco', {}), [k]: v }); };
   pg.onclick = e => { const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-    if ('c' in d) { dlg.close(); connect(); } else if ('peek' in d) { dlg.close(); sample(); } else if ('r' in d) { setPref('eco', {}); settings(at); } else if ('sync' in d) { b.disabled = true; b.textContent = 'מסתנכרן…'; refresh().then(load).finally(() => { if (dlg.open && b.isConnected) settings(at); }); }
+    if ('c' in d) { dlg.close(); connect(); } else if ('inst' in d) { const p = install; install = null; p.prompt(); settings(at); } else if ('peek' in d) { dlg.close(); sample(); } else if ('r' in d) { setPref('eco', {}); settings(at); } else if ('sync' in d) { b.disabled = true; b.textContent = 'מסתנכרן…'; refresh().then(load).finally(() => { if (dlg.open && b.isConnected) settings(at); }); }
     else if (d.v != null) { local.set('theme', d.v); theme(); settings(at); }
     else if (d.sw) { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); play('tab'); if (d.sw.startsWith('cal:')) { const id = d.sw.slice(4); setPref('hideCals', on ? offCals().filter(x => x !== id) : [...offCals(), id]); calendars(); if (on) refresh(); emit(); } else { local.set(d.sw, on ? 1 : 0); if (d.sw === 'hap') haptic(20); } } };
 }
 function calendars() { const h = pref('hideCals'); if (h) state.settings.hiddenCals = h; } // kept with the coins, so the older app's own choice stays as it was
 
 /* ---------- time ---------- */
-let shown = 0, carry = 0; function land() { const v = sum(dayRows(key())) - flying(); if (v !== pile.amount) { const up = pile.set(Math.max(0, v), now(), booting); if (up && !booting) play('stage'); } }
+let shown = 0, carry = 0; function land() { const v = sum(dayRows(key())) - flying() - pending(); if (v !== pile.amount) { const up = pile.set(Math.max(0, v), now(), booting); if (up && !booting) play('stage'); } }
 let booting = true, prev = performance.now(), acc = 1, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe($('#hero'));
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (ms - prev) / 1000), t = now(); prev = ms; if (!still) { spin += dt * .55; sky += dt * 2; } acc += dt; const tick = acc >= 1 / 12; if (tick) acc = 0;
-  if (splash(ms)) return; live?.(t); if (dlg.open && !flying()) return;
+  if (splash(ms)) return; if (staging()) { if (tick) drawStage(t, LOOK, sky); return; } if (tick && medal && $('#toast canvas')) QL.badge($('#toast canvas'), medal, t); live?.(t); if (dlg.open && !flying()) return;
   if (tick && tab === 0 && !W.hid) { const o = $('#orb'); if (o && o.getBoundingClientRect().top < innerHeight) orb(o, t); } if (tick || t - W.at < .4) drawBar($('#tabs canvas'), tab, t);
   if (tick && seen && hotHtml) heat($('#urg canvas'), t, hotEnd > 0); if (seen) { const h = $('#hero'); if (tick) QL.drawScene($('#sky'), LOOK, sky, { cssW: h.clientWidth, cssH: h.clientHeight, ground: .8, calmTo: .5 }); spinCoin($('#tc'), spin, 27); pile.draw(t); }
   drawFx(dt, land); const goal = pile.amount; if (shown !== goal) { const d = goal - shown; carry += Math.max(1, Math.abs(d) * dt * 2.2); const i = Math.floor(carry); carry -= i; shown += Math.sign(d) * Math.min(Math.abs(d), i); $('#cnt').style.transform = shown === goal ? '' : `translateY(${Math.floor(t * 16) % 2 ? -3 : 0}px)`; }
-  if (tick || shown !== goal) { const a = shown.toLocaleString('en-US'), b = (total() - sum(dayRows(key())) + shown).toLocaleString('en-US'); if ($('#cnt').textContent !== a) $('#cnt').textContent = a; if ($('#total').textContent !== b) $('#total').textContent = b; }
+  if (tick || shown !== goal) { const a = shown.toLocaleString('en-US'), b = (total() - sum(dayRows(key())) + shown - sum(news.filter(x => has(x.r.id) && x.r.day !== key()).map(x => x.r))).toLocaleString('en-US'); if ($('#cnt').textContent !== a) $('#cnt').textContent = a; if ($('#total').textContent !== b) $('#total').textContent = b; }
 }
 let sp0 = 0, spEnd = 0; function splash(ms) { const c = $('#splash'); if (!c) return false; sp0 ||= ms; if (still) { c.remove(); return false; } const t = (ms - sp0) / 1000; if (t < 2.5) { QL.splash(c, t * 1.5, { look: 'dither', px: 2, dither: 'blue', check: true, more: true, gap: 8 }); return true; } if (!spEnd) { spEnd = ms; c.classList.add('out'); } if (ms - spEnd > 300) c.remove(); return false; }
 if ($('#splash')) $('#splash').onclick = () => { if (sp0) sp0 = performance.now() - 2600; };
 
-async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); shield(); digest().catch(() => {}); }
+async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); guardian(); tally(demo() ? 45 : 0); digest().catch(() => {}); }
 async function boot() {
   sound.v = local.get('vol') ?? .5; document.fonts?.load('700 8px Silkscreen', 'QUEST LIFE').catch(() => {}); document.fonts?.load("60px 'Jersey 10'", '+1').catch(() => {});
   let raf = 0; subscribe(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }); state.day = day; requestAnimationFrame(frame);
@@ -308,6 +339,14 @@ async function boot() {
   const first = init(); open(); calendars(); if (state.mode !== 'away' && state.mode !== 'demo' && !local.get('start')) local.set('start', key()); await first;
   if (demo()) { (await import('./sample.js')).fill(day, L, H); recount(); } await load(); render(); booting = false; shown = pile.amount;
 }
-let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); sync(); return; } if (ago && Date.now() - hiddenAt > 60000) { ago = 0; emit(); } turn(); if (booting) return; digest().catch(() => {}); if (!went2 && Date.now() - hiddenAt < 60000) return; went2 = false; if (state.mode !== 'demo' && auth.shouldSilentRefresh()) return auth.login({ silent: true }); refresh().then(load); weather().then(w => { wx = w; light(); }).catch(() => {}); });
+// a copy on the phone: opens at once, works without a network, and replaces itself when a new version is ready
+if ('serviceWorker' in navigator && (!/^(localhost|127\.)/.test(location.hostname) || local.get('sw'))) {
+  const had = !!navigator.serviceWorker.controller, born = performance.now(); let fresh = false; const swap = () => { if (dlg.open || staging() || flying()) return setTimeout(swap, 1500); location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || fresh) return; fresh = true; if (performance.now() - born < 8000 && !dlg.open) return location.reload(); document.addEventListener('visibilitychange', () => document.hidden && swap()); });
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(e => console.warn('sw', e));
+}
+let install = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; }); addEventListener('appinstalled', () => { install = null; });
+addEventListener('offline', emit); addEventListener('online', () => { if (state.mode === 'demo' || booting) return emit(); if (auth.shouldSilentRefresh()) return auth.login({ silent: true }); refresh().then(load); });
+let hiddenAt = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); sync(); return; } if (ago && Date.now() - hiddenAt > 60000) { ago = 0; emit(); } turn(); if (booting) return; digest().catch(() => {}); if (!went2 && Date.now() - hiddenAt < 60000) return; went2 = false; if (state.mode !== 'demo' && online() && auth.shouldSilentRefresh()) return auth.login({ silent: true }); refresh().then(load); weather().then(w => { wx = w; light(); }).catch(() => {}); });
 function turn() { const d = gday(); if (ymd(d) !== key()) { ago = 0; day = d; state.day = d; shown = 0; pile.set(0, 0, true); refresh().then(load); } }
 setInterval(() => { if (document.hidden || booting) return; turn(); if (!dlg.open) render(); if (tab === 0 && !W.hid) collect(); }, 30000);

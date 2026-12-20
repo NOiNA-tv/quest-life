@@ -2,7 +2,7 @@
 /* global QL */
 export const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches, cap = (v, a, b) => Math.min(b, Math.max(a, v));
 const T0 = performance.now(); export const now = () => (performance.now() - T0) / 1000;
-export const COL = ['#3cc4dc', '#ff7ad9', '#ffc93a', '#a98bff'], SRC = ['Journey', 'Rituals', 'Bounties', 'תלקיט'], JOY = .7;
+export const COL = ['#3cc4dc', '#ff7ad9', '#ffc93a', '#a98bff', '#7be0a0'], SRC = ['Journey', 'Rituals', 'Bounties', 'תלקיט', 'אבני דרך'], JOY = .7;
 const N = QL.TH.blue;
 
 let INK = QL.SCHEMES.arcade.ink.map(QL.RGB), BAR = QL.SCHEMES.arcade.bar.map(QL.RGB);
@@ -24,6 +24,7 @@ const SND = {
   pour() { for (let i = 0; i < 22; i++) setTimeout(() => audio() && SND.clink(), i * 62 + Math.random() * 40); },
   stage() { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, i * .09, i > 6 ? 1.2 : .2, .14); tone(f / 2, i * .09, .2, .08, 'triangle'); }); },
   undo() { [440, 349, 262].forEach((f, i) => tone(f, i * .1, .2, .12)); },
+  hop() { tone(220, 0, .12, .12, 'square', 1.5); for (let i = 0; i < 7; i++) setTimeout(() => audio() && SND.clink(), 60 + i * 55 + Math.random() * 30); },
   tab() { tone(330, 0, .05, .06); tone(495, .05, .07, .06); },
   sand() { for (let i = 0; i < 16; i++) tone(2600 + Math.random() * 2600, i * .045 + Math.random() * .03, .035, .022, 'triangle'); },
 };
@@ -60,6 +61,8 @@ export function drawFx(dt, onLand) {
   onLand();
   pops = pops.filter(p => { p.t += dt; if (p.t < 0) return true; if (p.t > 1.5 * JOY) return false; const s = Math.floor(p.t * 14) / 14, y = p.y - 70 * Math.min(1, s * 2.2) - (s > .5 ? (s - .5) * 14 : 0); if (p.t > 1.2 * JOY && Math.floor(p.t * 16) % 2) return true; g.font = "64px 'Jersey 10'"; g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'miter'; g.strokeStyle = '#1c0f3d'; const x = cap(p.x, 60, w - 60); g.strokeText(p.s, x, y); g.fillStyle = Math.floor(s * 12) % 3 ? '#ffd84d' : '#ffffff'; g.fillText(p.s, x, y); return true; });
 }
+
+export const boing = p => { if (!p.amount) return; p.jump(now()); play('hop'); }; // any heap jumps when it is tapped
 
 /* ---------- between tabs: blue-noise pixels come in from the new tab's side ---------- */
 const COVER = .17, OPEN = .22, MOVE = .2, wc = document.createElement('canvas');

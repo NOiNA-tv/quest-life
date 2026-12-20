@@ -186,21 +186,21 @@ QL.drawScene = (cv, S, t, { cssW, cssH, ground = .8, calmTo = .5 } = {}) => {
 const PENG = `.........######.........|.......##########.......|......############......|.....##############.....|....######.....#####....|....####........#####...|...####..........####...|...####...........####..|..####............####..|..####............####..|.#####.............####.|.####..............####.|.####..............####.|.####...............###.|.####..#........#...####|####..####....####..####|####..############..####|####...##########...####|####.....######.....####|####................####|####................####|.##..................###`.split('|');
 const FACES = { // the other designs, smaller grids
   ghost: '....#####....|..#########..|.###########.|.###########.|###..###..###|###..###..###|#############|#############|#############|#############|#############|##.###.###.##|#...#...#...#',
-  heart: '..###...###..|.#####.#####.|#############|#############|#############|#############|.###########.|..#########..|...#######...|....#####....|.....###.....|......#......',
+  heart: '..........ggggg..|.........ggggg...|........#ggg.....|...####.d.####...|..######d######..|.######d########.|.######d########.|######d##########|######d##########|######d##########|######d##########|.######d########.|.######d########.|..######d######..|...###########...|.....#######.....|.......###.......', // a peach; the key stays, for anyone who bought this slot as a heart
   cat: '#...........#|##.........##|###.......###|#############|#############|##..#####..##|##..#####..##|#############|#####...#####|.#####.#####.|..#########..|....#####....' }; for (const k in FACES) FACES[k] = FACES[k].split('|');
-const FACE_RAMP = { ghost: 'violet', heart: 'pink', cat: 'green' }, face = (k, u, v) => { const m = FACES[k]; return m ? m[Math.floor((v / 1.02 + .5) * m.length)]?.[Math.floor((u / 1.1 + .5) * 13)] === '#' : peng(u, v); };
+const FACE_RAMP = { ghost: 'violet', heart: 'peach', cat: 'green' }, mark = (k, u, v) => FACES[k]?.[Math.floor((v / 1.02 + .5) * FACES[k].length)]?.[Math.floor((u / 1.1 + .5) * FACES[k][0].length)] || '', face = (k, u, v) => (FACES[k] ? /[#gd]/.test(mark(k, u, v)) : peng(u, v));
 const peng = (u, v) => { u += .045; v += .085; const x = Math.floor((u / 1.16 + .5) * 24), y = Math.floor((v / 1.08 + .5) * 22); return PENG[y]?.[x] === '#'; };
 const CR = ['#06343e', '#0b6d7e', '#1c9db8', '#3cc4dc', '#8fe6f3', '#f1fdff'].map(hex), GR = ['#5a3a08', '#a86a12', '#d99a1f', '#ffc93a', '#ffe68a', '#fffbe0'].map(hex);
 QL.coinFrame = (R, a, o = {}) => { // R = radius in pixels, a = turn angle
   const gold = o.gold ?? .35, tex = o.tex ?? .6, D = R * 2 + 1, im = new ImageData(D, D), cs = Math.cos(a), sn = Math.sin(a), f = Math.max(.06, Math.abs(cs)), th = R * .22 * Math.abs(sn), side = Math.sign(sn * cs) || 1, M = TH.bayer4, A = RAMPS[FACE_RAMP[o.kind]] || CR;
-  const set = (x, y, v, gg) => { const n = M[y & 3][x & 3], k = clamp(Math.floor(v * 5 + .5 + (n - .5) * tex * 1.6), 0, 5), c = gg > n ? GR[k] : A[k], i = (y * D + x) * 4; im.data.set([...c, 255], i); };
+  const set = (x, y, v, gg, leaf) => { const n = M[y & 3][x & 3], k = clamp(Math.floor(v * 5 + .5 + (n - .5) * tex * 1.6), 0, 5), c = leaf ? GN[k] : gg > n ? GR[k] : A[k], i = (y * D + x) * 4; im.data.set([...c, 255], i); };
   for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) {
     const X = x - R, Y = y - R, chord = Math.sqrt(Math.max(0, (R + .3) ** 2 - Y * Y)); if (!chord || Math.abs(Y) > R) continue;
     const hw = chord * f * (1 - .11 * Math.abs(sn)), fx = X + side * th / 2, U = fx / (f * (1 - .11 * Math.abs(sn))) / R, V = Y / R, r = Math.hypot(U, V);
     if (Math.abs(fx) <= hw) { // face
       const E = .9, q = face(o.kind, U / E, V / E), hi = q && !face(o.kind, (U - 1.5 / R) / E, (V - 1.5 / R) / E), lo = !q && face(o.kind, (U - 1.5 / R) / E, (V - 1.5 / R) / E), band = Math.abs(U + V * .7 - lerp(-1.75, 1.75, (a / Math.PI + .5) % 1));
       let v = .56 - (U + V) * .13, gg = 0; if (r > .86) { v = .72 - (U + V) * .36; gg = gold * .9; } else if (r > .78) v = .22; else if (q) { v = hi ? 1 : .86; gg = gold * .35; } else if (lo) v = .1;
-      if (band < .15) { v += q ? .1 : .24; gg += gold * .6; } set(x, y, clamp(v), gg);
+      if (band < .15) { v += q ? .1 : .24; gg += gold * .6; } const m = q && mark(o.kind, U / E, V / E); if (m === 'g' || m === 'd') { v = hi && m === 'g' ? .8 : .5; gg = 0; } set(x, y, clamp(v), gg, m === 'g');
     } else if (th > .4 && Math.abs(X - side * th / 2) <= hw + .5 || Math.abs(X) < Math.max(1, th / 2) && f < .1) set(x, y, (y & 1 ? .5 : .16) + (V < -.4 ? .2 : 0), gold * .5); // ridged edge
   }
   return im;
@@ -222,15 +222,16 @@ const ORDER = [...LAY].sort((a, b) => a.z - b.z || a.k - b.k);
 QL.flat = gold => [0, 1, 2].map(v => { const cv = document.createElement('canvas'); cv.width = 9; cv.height = 4; const g = cv.getContext('2d'), r = (x, y, w, c) => { g.fillStyle = c; g.fillRect(x, y, w, 1); }, G = v === 0, A = (RAMPS[FACE_RAMP[QL.kind]] || CR).map(a => `rgb(${a})`);
   r(2, 0, 5, G ? '#ffe68a' : A[4]); r(0, 1, 9, G ? '#ffc93a' : A[3]); r(2, 1, 3, v === 1 ? '#ffe68a' : A[5]); r(0, 2, 9, G ? '#d99a1f' : A[2]); for (let x = 1; x < 9; x += 2) r(x, 2, 1, G ? '#a86a12' : A[1]); r(1, 3, 7, G ? '#5a3a08' : A[0]); return cv; });
 QL.Pile = class {
-  constructor(cv, gold = .6) { this.cv = cv; cv.width = PW; cv.height = PH; this.n = 0; this.amount = 0; this.born = []; this.gone = []; this.gold = gold; this.sp = QL.flat(); this.hop = this.glint = -9; this.next = 0; }
-  set(amount, t, now = false) { const n = QL.coinsFor(amount), up = QL.stageOf(amount) > QL.stageOf(this.amount); this.amount = amount; for (let i = this.n; i < n; i++) this.born[i] = now ? -9 : t + (i - this.n) * Math.min(.03, 2.2 / (n - this.n)); if (n < this.n) for (let i = n; i < this.n; i++) this.gone.push([i, t + (this.n - i) * .004]); this.n = n; if (up && !now) this.hop = t + .5; if (up) this.next = t + 3; return up; }
+  constructor(cv, gold = .6) { this.cv = cv; cv.width = PW; cv.height = PH; this.n = 0; this.amount = 0; this.born = []; this.gone = []; this.gold = gold; this.sp = QL.flat(); this.hop = this.glint = -9; this.next = 0; this.kick = 1; }
+  jump(t) { this.hop = t; this.kick = 1.5; } // a tap
+  set(amount, t, now = false) { const n = QL.coinsFor(amount), up = QL.stageOf(amount) > QL.stageOf(this.amount); this.amount = amount; for (let i = this.n; i < n; i++) this.born[i] = now ? -9 : t + (i - this.n) * Math.min(.03, 2.2 / (n - this.n)); if (n < this.n) for (let i = n; i < this.n; i++) this.gone.push([i, t + (this.n - i) * .004]); this.n = n; if (up && !now) { this.hop = t + .5; this.kick = 1; } if (up) this.next = t + 3; return up; }
   draw(t) {
     const g = this.cv.getContext('2d'), k = QL.stageOf(this.amount); g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
     if (this.n) { let a = PW, b = 0; for (let i = 0; i < this.n; i++) if (t > this.born[i] + .3) { a = Math.min(a, LAY[i].X); b = Math.max(b, LAY[i].X); } g.fillStyle = 'rgba(6,20,50,.5)'; for (let y = 0; y < 3; y++) for (let x = a - 6 + y * 2; x < b + 7 - y * 2; x++) if ((x + y) % 2 === 0) g.fillRect(x, PH - 4 + y, 1, 1); }
-    if (k > 5 && t > this.next) { this.glint = t; if (k === 7) this.hop = t; this.next = t + 11; } // one clock: the sum glints from 750, the legendary heap also jumps
+    if (k > 5 && t > this.next) { this.glint = t; if (k === 7) { this.hop = t; this.kick = 1; } this.next = t + 11; } // one clock: the sum glints from 750, the legendary heap also jumps
     for (const c of ORDER) { if (c.i >= this.n) continue; const q = (t - (this.born[c.i] ?? -9)) / .42; if (q <= 0) continue;
       let y = c.Y; if (q < 1) y = q < .62 ? lerp(-6, c.Y, (q / .62) ** 2) : c.Y - Math.sin((q - .62) / .38 * Math.PI) * 4;
-      const p = (t - this.hop - Math.abs(c.X - PW / 2) * .006) / .5; if (p > 0 && p < 1) y -= Math.sin(p * Math.PI) * (2 + c.k * .75); else if (p >= 1 && p < 1.5) y -= Math.sin((p - 1) * 2 * Math.PI) * (c.k * .18);
+      const p = (t - this.hop - Math.abs(c.X - PW / 2) * .006) / .5; if (p > 0 && p < 1) y -= Math.sin(p * Math.PI) * (2 + c.k * .75) * this.kick; else if (p >= 1 && p < 1.5) y -= Math.sin((p - 1) * 2 * Math.PI) * (c.k * .18);
       g.drawImage(this.sp[c.v < this.gold * .42 ? 0 : c.v < .75 ? 1 : 2], Math.round(c.X - 4), Math.round(y - 1)); }
     this.gone = this.gone.filter(([i, s]) => { const q = clamp((t - s) / .45); if (q >= 1) return false; const c = LAY[i]; if ((c.i + (q * 8 | 0)) % 8 > q * 8) g.drawImage(this.sp[2], Math.round(c.X - 4 + q * (c.v - .5) * 50), Math.round(c.Y - Math.sin(q * 3) * 14)); return true; });
     const many = [0, 0, 1, 2, 4, 7, 12, 22][k]; for (let i = 0; i < many; i++) { const z = t * (.55 + i % 3 * .12) + i * .37, f = z % 1, c = LAY[Math.floor(Math.abs(Math.sin((i + 1) * 91.7 + Math.floor(z) * 13.1)) * this.n)]; if (!c || f > .55) continue; const s = [0, 1, 2, k > 5 && i % 4 === 0 ? 3 : 1, 0][f * 9 | 0] || 0, up = k === 7 && i % 2 ? (f * 16 | 0) : 0; g.fillStyle = i % 3 ? '#fff' : '#ffe68a'; g.fillRect(c.X - s, c.Y - 1 - up, 2 * s + 1, 1); g.fillRect(c.X, c.Y - 1 - up - s, 1, 2 * s + 1); }
@@ -239,7 +240,7 @@ QL.Pile = class {
 
 /* ---------- badges and cups: grey shapes, dithered into a metal ---------- */
 const PK = ['#2a0f3d', '#6a2fb5', '#d16bd4', '#ff7ad9', '#ffc2ee', '#fff6ff'].map(hex), SV = ['#1c2740', '#4a5f86', '#8fa3c4', '#c4d3e8', '#e9f1fb', '#ffffff'].map(hex), BZ = ['#3a1609', '#7d3a1a', '#c46b34', '#f0a05e', '#ffd0a0', '#fff2e0'].map(hex), GN = ['#06302c', '#0d6b5a', '#1fae86', '#5be0a8', '#b6f7d6', '#f3fffa'].map(hex);
-const RAMPS = { violet: ['#1c0f3d', '#3a2580', '#6a4fd0', '#a98bff', '#d6c7ff', '#faf7ff'].map(hex), gold: GR, cyan: CR, pink: PK, silver: SV, bronze: BZ, green: GN, locked: ['#101b2c', '#1b2a42', '#2a3c59', '#3b5073', '#50678c', '#6a82a8'].map(hex) };
+const RAMPS = { peach: ['#4a1420', '#b0442f', '#ee7f4e', '#ffac80', '#ffd6b5', '#fff6ea'].map(hex), violet: ['#1c0f3d', '#3a2580', '#6a4fd0', '#a98bff', '#d6c7ff', '#faf7ff'].map(hex), gold: GR, cyan: CR, pink: PK, silver: SV, bronze: BZ, green: GN, locked: ['#101b2c', '#1b2a42', '#2a3c59', '#3b5073', '#50678c', '#6a82a8'].map(hex) };
 const tmp = document.createElement('canvas');
 function metal(cv, N, ramp, paint, t, dy = 0, top = null) { // paint(g) draws in greys on an N grid
   tmp.width = tmp.height = N; const g = tmp.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, N, N); paint(g); const im = g.getImageData(0, 0, N, N), d = im.data, M = TH.bayer4, P = RAMPS[ramp], a = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 120 ? 1 : 0;
@@ -268,6 +269,15 @@ const SYM = { // on a 48 grid; each has its own small loop
   vault: (g, t) => { g.lineWidth = 3; g.beginPath(); g.arc(24, 24, 12, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.floor(t * 3) * .26; g.beginPath(); g.moveTo(24, 24); g.lineTo(24 + Math.cos(a) * 11, 24 + Math.sin(a) * 11); g.stroke(); } g.beginPath(); g.arc(24, 24, 4, 0, 7); g.fill(); },
   book: (g, t) => { const k = t % 2 < .5 ? Math.sin(t % 2 / .5 * 3.14) * 5 : 0; poly(g, [[23, 15], [10, 12], [10, 32], [23, 36]]); poly(g, [[25, 15], [38, 12 - k], [38, 32 - k], [25, 36]]); },
   scale: (g, t) => { const k = Math.sin(t * 2) * 3; g.fillRect(22.5, 12, 3, 24); g.fillRect(16, 35, 16, 3); poly(g, [[10, 16 + k], [38, 16 - k], [38, 19 - k], [10, 19 + k]]); [[12, k], [36, -k]].forEach(([x, d]) => { g.beginPath(); g.arc(x, 25 + d, 6, 0, Math.PI); g.fill(); }); },
+  seven: (g, t) => { const y = t % 2 < .25 ? -2 : 0; g.fillRect(14, 12 + y, 20, 5); poly(g, [[29, 16 + y], [34, 16 + y], [25, 36 + y], [19, 36 + y]]); },
+  rings: (g, t) => { const k = Math.sin(t * 3) * 1.5; g.lineWidth = 4; [[18 - k, 24], [30 + k, 24]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 8, 0, 7); g.stroke(); }); },
+  laurel: (g, t) => { const k = Math.sin(t * 2) * .05; [-1, 1].forEach(s => { for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + s * (.5 + i * .5 + k); g.save(); g.translate(24 + Math.cos(a) * 13, 23 + Math.sin(a) * 13); g.rotate(a + s * .5); g.fillRect(-2, -4, 4.5, 8); g.restore(); } }); poly(g, burst(5, 6.5, 3).map(([x, y]) => [x, y - 1])); },
+  clock: (g, t) => { g.lineWidth = 3.4; g.beginPath(); g.arc(24, 25, 12, 0, 7); g.stroke(); g.fillRect(22.5, 17, 3, 9); const a = Math.floor(t * 4) * Math.PI / 6; g.beginPath(); g.moveTo(24, 25); g.lineTo(24 + Math.cos(a) * 8, 25 + Math.sin(a) * 8); g.stroke(); g.fillRect(20, 8, 8, 3); },
+  battery: (g, t) => { g.lineWidth = 3; g.strokeRect(11.5, 16.5, 23, 15); g.fillRect(36, 21, 3, 6); const n = Math.floor(t * 3) % 5; for (let i = 0; i < Math.min(3, n + 1); i++) g.fillRect(15 + i * 6, 20, 4.5, 8); },
+  respawn: (g, t) => { g.save(); g.translate(24, 24); g.rotate(Math.floor(t * 6) * .26); g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 10, .5, 5.4); g.stroke(); poly(g, [[3, -13], [14, -8], [5, -1]]); g.restore(); },
+  boss: (g, t) => { const y = Math.sin(t * 4) > .5 ? 1 : 0; poly(g, [[10, 10], [18, 17], [13, 22]]); poly(g, [[38, 10], [30, 17], [35, 22]]); g.beginPath(); g.arc(24, 23, 11, 0, 7); g.fill(); g.fillRect(17, 30, 14, 5 + y); g.clearRect(17, 21, 5, 5); g.clearRect(26, 21, 5, 5); g.clearRect(20, 32, 2, 5); g.clearRect(26, 32, 2, 5); },
+  arrow: (g, t) => { const y = -Math.abs(Math.sin(t * 3)) * 3; poly(g, [[24, 11 + y], [36, 23 + y], [12, 23 + y]]); g.fillRect(19, 22 + y, 10, 7); g.fillRect(19, 31, 10, 3); g.fillRect(19, 36, 10, 2); },
+  bag: (g, t) => { const y = t % 2 < .2 ? -2 : 0; g.lineWidth = 3; g.beginPath(); g.arc(24, 19 + y, 6, Math.PI, 0); g.stroke(); poly(g, [[12, 19 + y], [36, 19 + y], [38, 37 + y], [10, 37 + y]]); },
   storm: (g, t) => { [[17, 22, 6], [25, 18, 8], [33, 23, 5]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); g.fillRect(15, 22, 20, 6); for (let i = 0; i < 4; i++) g.fillRect(15 + i * 6, 31 + (t * 12 + i * 3) % 7, 2, 4); },
 };
 QL.locked = (cv, o) => { QL.badge(cv, { ...o, ramp: 'locked' }, 0); const g = cv.getContext('2d'), b = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }; b(30, 34, 16, 12, '#06142a'); b(32, 28, 12, 8, '#06142a'); b(34, 30, 8, 6, '#c4d3e8'); b(36, 32, 4, 4, '#06142a'); b(32, 36, 12, 8, '#c4d3e8'); b(32, 42, 12, 2, '#8fa3c4'); b(37, 38, 2, 4, '#06142a'); };
