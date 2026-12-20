@@ -68,10 +68,10 @@ function drawWipe(T, open) {
   for (let x = 0; x < w; x++) { const u = W.dir > 0 ? x / w : 1 - x / w, v = W.hid ? (k - u) / e : 1 - (k - u) / e; if (v <= 0) continue; for (let y = 0; y < h; y++) { const n = N[y & 31][x & 31]; if (v <= n) continue; const s = v + (N[(y + 13) & 31][(x + 7) & 31] - .5) * .34, z = INK[s < .5 ? 0 : s < .78 ? 1 : s < 1.08 ? 2 : 3], i = (y * w + x) * 4; d[i] = z[0]; d[i + 1] = z[1]; d[i + 2] = z[2]; d[i + 3] = 255; } }
   c.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(wc, r.left, top, w * 2, h * 2);
 }
-let ind = null, from = 0; export const tabFrom = () => { from = ind; };
-export function drawBar(c, tab, t) { // the marker, on the scene's own grid
+const MAIN = { ind: null, from: 0, get at() { return W.at; } }; export const tabFrom = () => { MAIN.from = MAIN.ind; };
+export function drawBar(c, tab, t, s0 = MAIN) { // the marker, on the scene's own grid
   const w = Math.round(c.clientWidth / 2), h = Math.round(c.clientHeight / 2); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const x = c.getContext('2d'), cw = w / 3, to = 2 - tab; if (ind == null) ind = from = to; const q = still ? 1 : cap((t - W.at) / MOVE, 0, 1), z = q - 1; ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
+  const x = c.getContext('2d'), cw = w / 3, to = 2 - tab; if (s0.ind == null) s0.ind = s0.from = to; const from = s0.from, q = still ? 1 : cap((t - s0.at) / MOVE, 0, 1), z = q - 1, ind = s0.ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
   const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = [[60, 196, 220], [91, 141, 239], [166, 243, 228], [255, 122, 217], [91, 63, 196]];
   for (let y = y0; y < y1; y++) for (let i = Math.max(0, Math.floor(a)); i < Math.min(w, b); i++) { const n = N[y & 31][i & 31]; let k = -1;
     if (i >= x0 && i < x1) { if (Math.min(i - x0, x1 - 1 - i) + Math.min(y - y0, y1 - 1 - y) < 3) continue; const v = (y - y0) / (y1 - y0), s = Math.abs(i - x0 + y * .6 - gl); k = s < 5 && n > s / 5 ? 2 : (v - .45) * .95 > n ? 1 : 0; }
@@ -79,8 +79,19 @@ export function drawBar(c, tab, t) { // the marker, on the scene's own grid
     if (k >= 0) { const j = (y * w + i) * 4; d[j] = P[k][0]; d[j + 1] = P[k][1]; d[j + 2] = P[k][2]; d[j + 3] = 255; } } x.putImageData(im, 0, 0);
 }
 
+/* ---------- the crystal ball over the days to come ---------- */
+const ORB = ['#2a1a66', '#5b3fc4', '#ff7ad9', '#8fe6f3'].map(QL.RGB), GOLD = ['#ffd84d', '#f28b38', '#7a3b1c'].map(QL.RGB);
+export function orb(c, t) {
+  const w = 34, h = 36, x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data; if (c.width !== w) { c.width = w; c.height = h; } if (still) t = 2; t = Math.floor(t * 12) / 12;
+  const put = (i, j, p) => { const k = (j * w + i) * 4; d[k] = p[0]; d[k + 1] = p[1]; d[k + 2] = p[2]; d[k + 3] = 255; };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const dx = i - 16.5, dy = j - 14.5, r = Math.hypot(dx, dy), n = N[j & 31][i & 31];
+    if (r < 13.6) { const v = (Math.sin(dx * .3 + t * .9 + Math.sin(dy * .28 + t * .6) * 1.7) + Math.sin(dy * .34 - t * .7 + Math.sin(dx * .22 - t * .5) * 1.5)) / 4 + .5, k = v * 3.3 - (r / 13.6) ** 4 * 1.6 + (n - .5) * .9; put(i, j, r > 12.6 ? ORB[1] : (Math.hypot(dx + 5, dy + 6) < 2.4 && n < .8) ? [255, 255, 255] : ORB[cap(Math.round(k), 0, 3)]); }
+    else if (j > 26 && j < 35 && Math.abs(dx) < 6 + (j - 26) * .7) put(i, j, j === 27 || n < .5 - Math.abs(dx) / 30 ? GOLD[0] : j > 32 ? GOLD[2] : GOLD[1]); }
+  [[3, 5, 0], [30, 3, 1.3], [31, 22, 2.4], [2, 20, 3.1]].forEach(([i, j, p]) => { const f = Math.floor(((t * .6 + p) % 3) * 6); if (f < 3) { put(i, j, [255, 251, 224]); if (f === 1) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => put(i + a, j + b, [255, 216, 77])); } }); x.putImageData(im, 0, 0);
+}
+
 /* ---------- pixel shapes for CSS ---------- */
 const url = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = f(i, j, N[j & 31][i & 31]); if (s) { x.fillStyle = s; x.fillRect(i * 2, j * 2, 2, 2); } } return `url(${c.toDataURL()})`; };
 export const dots = (col, v) => url(32, 32, (x, y, n) => n < v && col);
 const pill = h => { const r = h / 2, L = []; for (let y = 0; y < h; y += 2) { const i = Math.round((r - Math.sqrt(Math.max(0, r * r - (r - y - 1) ** 2))) / 2) * 2; L.push([i, y], [i, y + 2]); } return `polygon(${[...L.map(([x, y]) => `${x}px ${y}px`), ...L.reverse().map(([x, y]) => `calc(100% - ${x}px) ${y}px`)].join(',')})`; }; // a pill cut in 2px steps
-const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
+const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--mist', url(32, 32, (x, y, n) => (n < .18 ? '#5b3fc4' : n > .9 ? '#a1418f' : 0))); css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));

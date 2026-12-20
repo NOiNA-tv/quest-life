@@ -132,6 +132,11 @@ export const google = {
     return (r.items || []).map(l => ({ id: l.id, title: l.title }));
   },
 
+  async createList(title) {
+    const l = await g(`${TASKS}/users/@me/lists`, { method: 'POST', body: JSON.stringify({ title }) });
+    return { id: l.id, title: l.title };
+  },
+
   async tasks(lists) {
     const todayIso = startOfDay(new Date(Date.now() - 3 * 36e5)).toISOString(); // the day turns at 03:00
     const all = await Promise.all(lists.map(async list => {

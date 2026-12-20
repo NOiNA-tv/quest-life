@@ -33,11 +33,11 @@ let events = [
   reminderIsDefault: true, canEdit: e.calId !== 'hol', htmlLink: 'https://calendar.google.com/', ...e,
 }));
 
-const lists = [{ id: 'main', title: 'המשימות שלי' }, { id: 'studio', title: 'סטודיו' }];
+const lists = [{ id: 'main', title: 'Quest Life' }, { id: 'studio', title: 'סטודיו' }];
 const t = (o) => ({ id: uid(), listId: 'main', listTitle: 'המשימות שלי', notes: '', status: 'needsAction', completed: null, parent: null, webLink: 'https://tasks.google.com/', links: [], ...o });
 let tasks = [
   t({ title: 'לשלוח הצעת מחיר לסטודיו של רוני', due: ymd(today), notes: 'לצרף את הפורטפוליו: https://noina-tv.github.io', links: [{ type: 'email', description: 'עדכון לגבי הקליפ', link: 'https://mail.google.com/' }] }),
-  t({ title: 'לייצא סטיקרים לוואטסאפ', due: ymd(today), listId: 'studio', listTitle: 'סטודיו', notes: 'webp, 512×512, עד 500KB' }),
+  t({ title: 'לייצא סטיקרים לוואטסאפ', due: ymd(today), notes: 'webp, 512×512, עד 500KB' }),
   t({ title: 'לבדוק ציונים של פרויקט אמצע', due: ymd(addDays(today, -2)), listId: 'studio', listTitle: 'סטודיו' }),
   t({ title: 'לקנות מתנה לאמא', due: ymd(addDays(today, 3)) }),
   t({ title: 'לעדכן פורטפוליו Pirate TV', due: ymd(addDays(today, 6)), listId: 'studio', listTitle: 'סטודיו' }),
@@ -90,7 +90,8 @@ export const demo = {
     return ev;
   },
   async taskLists() { return lists; },
-  async tasks() { await wait(); return tasks.map(x => ({ ...x, subtasks: [] })); },
+  async createList(title) { const l = { id: uid(), title }; lists.push(l); return l; },
+  async tasks(ls) { await wait(); return tasks.filter(x => ls.some(l => l.id === x.listId)).map(x => ({ ...x, subtasks: [] })); },
   async createTask(o) { const n = t({ ...o, listTitle: lists.find(l => l.id === o.listId)?.title }); tasks.push(n); return n.id; },
   async patchTask(task, f) {
     const x = tasks.find(y => y.id === task.id); if (!x) return;

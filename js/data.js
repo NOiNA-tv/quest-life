@@ -25,6 +25,12 @@ export const state = {
 };
 
 const subs = new Set();
+// this app plays with one Google Tasks list only; the other lists are never read or touched
+export const TASK_LIST = 'Quest Life';
+const questList = () => state.lists.find(l => /^quest\s*life$/i.test(String(l.title).trim())) || null;
+export const hasTaskList = () => !!questList();
+let making = null; // the list is created with the first task, once
+const needList = () => questList() || (making ||= api().createList(TASK_LIST).then(l => { state.lists.push(l); return l; }).finally(() => { making = null; }));
 export const subscribe = fn => (subs.add(fn), () => subs.delete(fn));
 export const emit = () => subs.forEach(fn => fn(state));
 
@@ -90,7 +96,7 @@ export async function init() {
 function hydrate(c) {
   state.cals = c.cals; state.lists = c.lists; state.profile = c.profile;
   state.events = c.events.map(e => ({ ...e, start: new Date(e.start), end: new Date(e.end) }));
-  state.tasks = c.tasks;
+  const ql = questList(); state.tasks = ql ? c.tasks.filter(t => t.listId === ql.id) : [];
   state.loading = false;
   emit();
 }
@@ -110,7 +116,7 @@ export function refresh() {
       if (false) a.labels().then(l => { state.labels = l; emit(); }).catch(e => console.warn('labels', e));
       const [events, tasks, emails] = await Promise.all([
         a.events(visibleCals(), from, to),
-        a.tasks(lists),
+        questList() ? a.tasks([questList()]) : [],
         [], // no mail in this app
       ]);
       state.events = events; state.tasks = tasks; state.emails = emails; state.range = { from, to };
@@ -291,10 +297,11 @@ export async function moveTaskToList(id, listId) {
 }
 
 export async function addTask({ title, notes = '', due = null, listId, parent = null }) {
-  listId = listId || state.settings.defaultList || state.lists[0]?.id;
+  listId = listId || questList()?.id;
   const tmp = { id: 'tmp-' + uid(), listId, listTitle: state.lists.find(l => l.id === listId)?.title, title, notes, due, status: 'needsAction', completed: null, parent, position: 'zzz' + Date.now(), webLink: 'https://tasks.google.com/', subtasks: [], links: [] };
   state.tasks.push(tmp); emit();
   try {
+    if (!listId) { const l = await needList(); listId = tmp.listId = l.id; tmp.listTitle = l.title; }
     const realId = await api().createTask({ listId, title, notes, due, parent });
     tmp.id = realId || tmp.id; emit();
   } catch (e) { fail(e); }

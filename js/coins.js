@@ -3,8 +3,9 @@ import { startOfDay, ymd, addDays, fromYmd } from './util.js';
 import { suggestEmojis } from './emoji.js';
 
 export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, dig: 10, digEnd: 250 };
+export const ECO_GROUPS = [['רמות קושי', ['easy', 'base', 'hard']], ['אירועים', ['evHalf', 'evMax']], ['בונוסים לטקסים', ['month', 'week', 'day', 'rep', 'repMax']], ['תלקיט', ['dig', 'digEnd']]];
 export const ECO_TEXT = {
-  easy: 'קווסט קל', base: 'קווסט רגיל', hard: 'קווסט קשה', evHalf: 'אירוע: לכל חצי שעה נוספת', evMax: 'אירוע: תקרה',
+  easy: 'קווסט קל', base: 'קווסט רגיל', hard: 'קווסט קשה', evHalf: 'לכל חצי שעה נוספת', evMax: 'תקרה לאירוע אחד',
   month: 'שוב באותו חודש, %', week: 'שוב באותו שבוע, %', day: 'גם אתמול, %', rep: 'כל חזרה באותו יום, %', repMax: 'תקרת בונוס חזרות, %', dig: 'פריט בתלקיט', digEnd: 'סיום תלקיט',
 };
 
@@ -18,8 +19,11 @@ export function tier(last, d) {
   if (last >= addDays(d, -d.getDay())) return 'week';
   return last.getMonth() === d.getMonth() && last.getFullYear() === d.getFullYear() ? 'month' : 'none';
 }
-export const habitCoins = (eco, t, n) => Math.round(eco.base * (1 + (t === 'none' ? 0 : eco[t]) / 100 + Math.min(eco.repMax, eco.rep * (n - 1)) / 100));
+export const habitCoins = (eco, t, n, lvl = 'base') => Math.round(eco[lvl] * (1 + (t === 'none' ? 0 : eco[t]) / 100 + Math.min(eco.repMax, eco.rep * (n - 1)) / 100));
 export const eventCoins = (eco, ev) => Math.min(eco.evMax, eco.base + eco.evHalf * Math.max(0, Math.round((ev.end - ev.start) / 18e5) - 1));
+// the calendar has no difficulty field: length decides, through the same coins
+export const eventLevel = (eco, ev) => { const c = eventCoins(eco, ev); return c >= eco.hard ? 'hard' : c > eco.base ? 'base' : 'easy'; };
+export const LEVELS = { easy: 'קל', base: 'רגיל', hard: 'קשה' };
 export const lastMark = (log, id, before) => {
   const b = ymd(before); let best = null;
   for (const k in log) if (log[k] && k.endsWith('|' + id)) { const d = k.slice(0, 10); if (d < b && (!best || d > best)) best = d; }

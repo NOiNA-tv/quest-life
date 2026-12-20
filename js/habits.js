@@ -67,7 +67,6 @@ const seed = () => {
     h('הופעה', '🎤', 3, 'month', { type: 'none', emoji: true }, social),
     h('סרט', '🎬', 3, 'month', { type: 'none', emoji: true }, social),
     h('ישיבה', '🍻', 3, 'month', { type: 'none', emoji: true }, social),
-    h('חטיף מתוק', '🍫', null, null, { type: 'daily' }, { kind: 'count', sign: 'neg' }),
   ].map((x, i) => ({ ...x, order: i }));
 };
 
