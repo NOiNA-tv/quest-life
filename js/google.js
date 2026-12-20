@@ -28,6 +28,10 @@ const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
 const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null && v !== '')).toString();
 
+// The person's home-screen task widget keeps its reminders as calendar events: 15 free minutes that ring at their start, and nothing else.
+const ring = e => e.transparency === 'transparent' && !!e.start?.dateTime && new Date(e.end?.dateTime) - new Date(e.start.dateTime) === 9e5 && !e.recurringEventId && !e.description && !e.location && !e.attendees?.length
+  && !e.reminders?.useDefault && (e.reminders?.overrides || []).every(r => r.method === 'popup' && !r.minutes) && /^\p{Extended_Pictographic}/u.test(e.summary || '');
+
 function normEvent(e, cal) {
   const allDay = !!e.start?.date;
   const start = allDay ? fromYmd(e.start.date) : new Date(e.start.dateTime);
@@ -41,7 +45,7 @@ function normEvent(e, cal) {
     location: e.location || '', description: e.description || '', htmlLink: e.htmlLink,
     reminder, reminders, reminderIsDefault, snoozeFor: e.extendedProperties?.private?.mdSnooze || null,
     contactRef: /^people\//.test(e.birthdayProperties?.contact || '') ? e.birthdayProperties.contact : null,
-    taskRef: e.extendedProperties?.private?.mdTask || null, habitRef: e.extendedProperties?.private?.mdHabit || null,
+    taskRef: e.extendedProperties?.private?.mdTask || (ring(e) ? 'widget' : null), habitRef: e.extendedProperties?.private?.mdHabit || null,
     attachments: (e.attachments || []).map(a => ({ title: a.title || 'קובץ', url: a.fileUrl, icon: a.iconLink || '' })),
     guests: (e.attendees || []).filter(a => !a.resource).map(a => ({ name: a.displayName || a.email, email: a.email, self: !!a.self, status: a.responseStatus })),
     canEdit: ['owner', 'writer'].includes(cal.accessRole),
@@ -254,9 +258,9 @@ export const google = {
     const lists = await Promise.all(cals.map(async cal => {
       try {
         const r = await g(`${CAL}/calendars/${encodeURIComponent(cal.id)}/events?${qs({
-          timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', maxResults: 2500, fields: 'items(id,summary,start,status,location,extendedProperties)',
+          timeMin: from.toISOString(), timeMax: to.toISOString(), singleEvents: 'true', maxResults: 2500, fields: 'items(id,summary,start,end,status,location,description,transparency,reminders,recurringEventId,extendedProperties)',
         })}`);
-        return (r.items || []).filter(e => e.status !== 'cancelled' && !e.extendedProperties?.private).map(e => ({
+        return (r.items || []).filter(e => e.status !== 'cancelled' && !e.extendedProperties?.private && !ring(e)).map(e => ({
           id: e.id, calId: cal.id, title: e.summary || '', location: e.location || '', start: e.start.date ? fromYmd(e.start.date) : new Date(e.start.dateTime),
         }));
       } catch (err) { if (err instanceof AuthError) throw err; return []; }

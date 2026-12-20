@@ -7,7 +7,8 @@ import { H, loadHabits, sorted, valueOn, setValue, saveHabit, deleteHabit, habit
 import { weather, wmo, weatherLink, outfit, digestIndex } from './extras.js';
 import { parseHebrew } from './voice.js';
 import { pickDate, pickTime } from './pick.js';
-import { suggestEmojis } from './emoji.js';
+import { matchEmojis } from './emoji.js';
+import { pickEmoji, usedEmoji } from './emojipick.js';
 import { esc, ymd, fromYmd, addDays, hm, dayName, longDate, relDayLabel, countdown, uid, daysBetween, haptic as buzz } from './util.js';
 import { ECO, ECO_TEXT, ECO_GROUPS, LEVELS, gday, tier, habitCoins, eventCoins, eventLevel, lastMark, guess, split } from './coins.js';
 import { L, local, open, put, drop, has, ever, pref, setPref, dayRows, sum, total, sync, recount } from './ledger.js';
@@ -102,7 +103,7 @@ toasts.listeners.add(t => { if (t) pill(`<span class="te">${t.undo ? '🗑️' :
 $('#toast').onclick = e => { if (e.target.closest('[data-undo]')) { undoToast(); play('undo'); } };
 
 /* ---------- drawing the page ---------- */
-const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
+const PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 5h18v16H3zM8 2.5v4M16 2.5v4"/></svg>', PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
 const NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h8"/></svg>', DATE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8 3v4M16 3v4"/></svg>', BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20.5h4"/></svg>';
 let called = null;
 const tile = (h, c) => { const v = valueOn(h, seenDay()), on = v > 0; return `<div class="q ${on ? 'on' : ''} ${c ? 'ch' : ''} ${called === h.id && !on ? 'call' : ''}" data-id="${esc(h.id)}"${c ? ` style="--f:${Math.round(c.f * 100)}%"` : ''}><button data-h="${esc(h.id)}">${c && !on ? `<small>${c.left > 0 ? long(c.left) : c.left < 0 ? 'מחכה לך!' : '&nbsp;'}</small>` : ''}<span class="e">${esc(h.emoji)}</span><span class="nm">${esc(h.name)}</span></button>${on && !editing ? `<span class="pm"><button data-hm="${esc(h.id)}" data-s="−" aria-label="פחות ${esc(h.name)}"></button>${v}<button data-h="${esc(h.id)}" data-s="+" aria-label="עוד ${esc(h.name)}"></button></span>` : ''}</div>`; };
@@ -120,9 +121,8 @@ function journey() {
 function panes() {
   if (tab === 0) return journey(); const plus = 'style="place-items:center;justify-content:center;align-items:center"';
   if (tab === 1) {
-    const l = rituals(), P = new Map(l.map(h => [h, power(h, seenDay())])), w = h => P.get(h).left / SPAN[P.get(h).p], cells = x => x.map(h => tile(h, P.get(h))).join('');
-    const full = l.filter(h => P.get(h)?.left <= 0).sort((a, b) => w(a) - w(b)), free = l.filter(h => !P.get(h)), rest = l.filter(h => P.get(h)?.left > 0).sort((a, b) => P.get(a).left - P.get(b).left);
-    return `<div class="tools"><button data-add="h" aria-label="טקס חדש">+</button><button data-edit aria-label="עריכת טקסים" aria-pressed="${editing}">${PEN}</button>${editing ? '' : `<div class="ago" role="group" aria-label="לאיזה יום מסמנים">${['היום', ...PAST.slice(1)].map((n, i) => `<button data-ago="${i}" aria-pressed="${i === ago}">${n}</button>`).join('')}</div>`}</div>${editing ? `<div class="grid ed">${cells(l)}</div>` : `<div class="grid">${cells([...full, ...free])}</div>${rest.length ? `<div class="grid">${cells(rest)}</div>` : ''}`}${l.length ? '' : '<p class="none">עוד אין טקסים. הראשון מתחיל בפלוס.</p>'}`;
+    const l = rituals(), cells = l.map(h => tile(h, power(h, seenDay()))).join('');
+    return `<div class="tools"><button data-add="h" aria-label="טקס חדש">+</button><button data-edit aria-label="עריכת טקסים" aria-pressed="${editing}">${PEN}</button>${editing ? '' : `<button class="ago${ago ? ' past' : ''}" data-ago="${(ago + 1) % 3}" aria-label="מסמנים ל${ago ? PAST[ago] : 'היום'}. מעבר ל${PAST[(ago + 1) % 3] || 'היום'}"><small>${PAST[ago] || 'היום'}</small><i>${PAGE}<b>${seenDay().getDate()}</b></i></button>`}</div><div class="grid ${editing ? 'ed' : ''}">${cells}</div>${l.length ? '' : '<p class="none">עוד אין טקסים. הראשון מתחיל בפלוס.</p>'}`;
   }
   const { now: a, later: b } = bounties(); return `<div class="grid t3">${a.map(bounty).join('')}<button class="q add" data-add="t" aria-label="משימה חדשה" ${plus}>+</button></div>${!hasTaskList() && !state.loading ? `<p class="none">כאן מופיעות רק משימות מהרשימה <bdi>${TASK_LIST}</bdi> ב־Google Tasks. היא תיווצר עם המשימה הראשונה.</p>` : ''}${b.length ? `<button class="more" data-mt aria-expanded="${moreT}">${moreT ? 'פחות' : `עוד ${b.length} בימים הבאים`}</button>${moreT ? `<div class="grid t3">${b.map(bounty).join('')}</div>` : ''}` : ''}`;
 }
@@ -222,10 +222,11 @@ function editor(kind, it) { // one modal for rituals and bounties, new or existi
   const plan = () => { const r = read(), time = set.t ? set.time : r.time || null, real = ymd(new Date()); let d = set.d ? set.due : r.date || null, at = null; if (time) { at = clock(d && d > real ? d : real, time); if (at <= new Date() && !d) at = addDays(at, 1); if (!d && ymd(at) > real) d = ymd(at); } return { due: d, at, late: !!(at && at <= new Date() && (set.moved || !it)) }; };
   const draw = () => { const r = read(); if (!own) e = r.title ? split(r.title, isT ? '📝' : '⭐').e : isT ? '📝' : '⭐'; $$('.eb').textContent = e; const p = isT ? plan() : null; $$('.big').disabled = !r.title || !!p?.late;
     const l = lvl || (isT ? guess(r.title) : 'base'); if (isT) { const a = $$('[data-when]'), b = $$('[data-ring]'); a.className = p.due ? '' : 'no'; a.innerHTML = `${DATE}<span>${p.due ? relDayLabel(fromYmd(p.due), fromYmd(ymd(new Date()))) : 'תאריך'}</span>`; b.className = p.at ? '' : 'no'; b.innerHTML = `${BELL}<span>${p.at ? hm(p.at) : 'תזכורת'}</span>`; $$('.hint').hidden = !p.late; } else $$('.cyc').hidden = !cy.p; $$('.seg').innerHTML = Object.entries(LEVELS).map(([k, n]) => `<button type="button" data-l="${k}" aria-pressed="${k === l}">${n}<bdi>+${eco()[k]}</bdi></button>`).join(''); };
-  const choose = () => { const p = $$('.pick'), o = p.hidden; p.hidden = !o; $$('.eb').setAttribute('aria-expanded', o); if (o) p.innerHTML = suggestEmojis(read().title || '', 4).filter(x => x !== e).slice(0, 3).map(x => `<button type="button" data-em="${x}">${x}</button>`).join('') + '<input aria-label="אימוג׳י אחר" placeholder="＋">'; };
+  const choose = () => { const p = $$('.pick'), o = p.hidden; p.hidden = !o; $$('.eb').setAttribute('aria-expanded', o); if (o) p.innerHTML = matchEmojis(read().title || '', 5).filter(x => x !== e).slice(0, 4).map(x => `<button type="button" data-em="${x}">${x}</button>`).join('') + '<button type="button" data-all aria-label="כל האימוג׳ים">+</button>'; return o; };
+  const drawer = async () => { const x = await pickEmoji(read().title || ''); if (x && nm.isConnected) pickE(x); };
   const pickE = x => { e = x; own = true; $$('.pick').hidden = true; $$('.eb').setAttribute('aria-expanded', false); draw(); };
-  nm.oninput = draw; $$('.eb').onclick = choose; $$('[data-find]').onclick = () => { own = false; draw(); if ($$('.pick').hidden) choose(); };
-  $$('.pick').onclick = ev => { const b = ev.target.closest('[data-em]'); if (b) pickE(b.dataset.em); }; $$('.pick').oninput = ev => { const m = split(ev.target.value.trim() + ' x', ''); if (m.own) pickE(m.e); };
+  nm.oninput = draw; $$('.eb').onclick = () => { if (choose() && !$$('[data-em]')) { choose(); drawer(); } }; $$('[data-find]').onclick = () => { own = false; draw(); $$('.pick').hidden = true; if (choose() && !$$('[data-em]')) { choose(); drawer(); } };
+  $$('.pick').onclick = ev => { const b = ev.target.closest('[data-em]'); if (b) { usedEmoji(b.dataset.em); pickE(b.dataset.em); } else if (ev.target.closest('[data-all]')) drawer(); };
   $$('.seg').onclick = ev => { const b = ev.target.closest('[data-l]'); if (b) { lvl = b.dataset.l; draw(); } };
   if (isT) {
     $$('[data-when]').onclick = async () => { const v = await pickDate(plan().due); if (v === undefined || !nm.isConnected) return; if (v === null && plan().at) { set.t = true; set.time = null; } set.due = v; set.d = set.moved = true; draw(); };
