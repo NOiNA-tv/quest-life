@@ -86,3 +86,5 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 .mi em i{display:block}
 .ask{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:10px 16px;background:var(--soft);color:var(--ink)}.ask[hidden]{display:none}.ask>span{font-size:26px}.ask b,.ask small{display:block;line-height:1.3}.ask small{font-weight:500;font-size:15px}.ask button{min-width:52px;min-height:44px;padding:0 12px;font-weight:700;background:var(--deep);color:#fff;clip-path:var(--pxc)}.ask button+button{background:none;color:inherit;clip-path:none}
 .vista{display:block;width:100%;aspect-ratio:16/10;image-rendering:pixelated}.cityl{display:grid;gap:6px;margin:16px 0 12px;font-weight:600}.cityl input{min-height:52px;border:2px solid var(--d4);background:var(--d0);color:#fff;padding:0 14px;font-size:17px}.kinds button{padding:0 4px}
+
+#sheet.sets{min-height:min(88dvh,820px)}#wx{min-width:44px;justify-content:center}#msp{font:600 14px/1 'IBM Plex Sans Hebrew',sans-serif;color:var(--mute)}

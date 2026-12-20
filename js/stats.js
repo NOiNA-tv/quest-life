@@ -20,7 +20,7 @@ export const html = X => `<div class="sth"><canvas id="sts" aria-hidden="true"><
 <section><h3>ממה הגיעו המטבעות</h3><canvas id="srcb" style="height:40px" aria-hidden="true"></canvas><canvas id="srcp" style="height:12px;margin-top:6px" aria-hidden="true"></canvas><div class="src" id="srcl"></div></section>
 <section><h3>מה מספרים בטברנה</h3><div class="ins" id="ins"></div></section>
 <section><h3>גביעי הטקסים</h3><div class="pod" id="pod"></div><p id="nextc"></p></section>
-<section><h3>אבני דרך</h3><div class="ms" id="ms"></div><button class="more" id="allm">לכל אבני הדרך</button><div class="near" id="near"></div></section>
+<section><h3>אבני דרך <small id="msp"></small></h3><div class="ms" id="ms"></div><button class="more" id="allm">לכל אבני הדרך</button><div class="near" id="near"></div></section>
 <section><h3>מתי נסגרים קווסטים</h3><canvas id="clk" role="img" aria-label="שעון של 24 שעות, לפי כמות הקווסטים"></canvas><p id="clkp"></p></section>
 <section class="last"><h3>שיאים <small>מכל הזמנים</small></h3><div class="rec"><canvas class="rb"></canvas><span>היום הכי טוב</span><b id="rday"></b><canvas class="rb"></canvas><span>השבוע הכי טוב</span><b id="rweek"></b><canvas class="rb"></canvas><span>עד הכספת הבאה</span><b id="tov"></b></div></section></div>`;
 
@@ -54,7 +54,7 @@ export function mount(root, { day, dig, look, back, onDay, onShop, onMiles, env 
     $('#pod').innerHTML = L3.map((h, i) => (h ? `<div><canvas class="cup"${i === 1 ? ' style="width:120px;height:120px"' : ''}></canvas><span>${esc(h.m)}</span><br><small>${times(h.d)}</small></div>` : '<div></div>')).join('');
     const gap = hab[3]?.d ? hab[2].d - hab[3].d + 1 : 0; $('#nextc').innerHTML = `<small>${!hab[0]?.d ? 'שלושת הטקסים שיסומנו בהכי הרבה ימים יקבלו כאן גביע.' : gap ? `הבא בתור: ${esc(hab[3].e)} ${esc(hab[3].m)}. ${gap === 1 ? 'עוד יום אחד' : `עוד ${gap} ימים`} והוא נכנס לתמונה.` : ''}</small>`;
     const C = {}; cur.forEach(e => { if (e.m5) C[e.m5] = (C[e.m5] || 0) + 1; }); const M = Object.keys(MILE).filter(x => C[x]).sort((a, b) => C[a] - C[b] || MILE[b].c - MILE[a].c).slice(0, 8).map(x => [x, C[x]]); // the rare ones first
-    $('#ms').innerHTML = M.map(([i, c]) => `<div><canvas data-m="${i}"></canvas><b>${MILE[i].n}</b><bdi>×${c}</bdi></div>`).join(''); won = $all('#ms canvas');
+    $('#msp').textContent = PER[per][3]; $('#ms').innerHTML = M.map(([i, c]) => `<div><canvas data-m="${i}"></canvas><b>${MILE[i].n}</b><bdi>×${c}</bdi></div>`).join(''); won = $all('#ms canvas');
     const top = hrs.indexOf(Math.max(...hrs)); $('#clkp').innerHTML = `<small>${n ? `השעה החזקה: ${hh(top)} עד ${hh(top + 1)}` : 'השעון מתמלא לפי השעה שבה סימנת.'}</small>`; $all('#pers button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === per));
     const c = $('#heat'), w = day.getDay(), q = per === 'q', rows = Math.ceil((27 - w) / 7) + 1; $('#hwrap').className = 'per-' + per; c.style.aspectRatio = per === 'w' ? '7/1.5' : q ? `${Math.ceil((90 - w) / 7) + 1}/7` : `7/${rows}`; $('#wk').innerHTML = HL.map((x, j) => `<span>${per === 'w' ? HL[(w + 1 + j) % 7] : x}</span>`).join(''); lay = '';
   }

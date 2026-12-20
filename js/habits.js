@@ -344,7 +344,7 @@ export function deleteHabit(id) {
   Object.keys(logs).forEach(k => delete H.log[k]);
   if (h.remindEv) dropReminderEvent(h);
   persist();
-  toast(`ההרגל ״${h.name}״ נמחק`, { undo: () => { H.list.splice(i, 0, { ...h, remindEv: '' }); Object.assign(H.log, logs); persist(); syncReminder(h); } });
+  toast(`הטקס ״${h.name}״ נמחק`, { undo: () => { H.list.splice(i, 0, { ...h, remindEv: '' }); Object.assign(H.log, logs); persist(); syncReminder(h); } });
 }
 
 // ---------- reminders: a small helper event in the main calendar (hidden in the app) ----------
