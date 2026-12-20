@@ -10,7 +10,15 @@ QL.PALETTES = {
   cyan: { name: 'ציאן בלבד', morning: ['#06343e', '#0b6d7e', '#3cc4dc', '#a9e7f1', '#effbfd', '#ffffff'], noon: ['#0b6d7e', '#2aa9c2', '#6fd9ec', '#b9edf5', '#f6fdfe', '#ffffff'], evening: ['#06343e', '#0b5364', '#1f8ea4', '#3cc4dc', '#a9e7f1', '#f3fcfd'], night: ['#020d10', '#06343e', '#0b6d7e', '#3cc4dc', '#d7f2f7', '#ffffff'] },
   arcade: { name: 'ארקייד', morning: ['#3b1a5a', '#5b8def', '#3cc4dc', '#ffd1e8', '#fff7c9', '#ec5f8b'], noon: ['#1d3fa8', '#5b8def', '#3cc4dc', '#a6f3e4', '#fbfff0', '#f28b38'], evening: ['#1c0f3d', '#6a2fb5', '#d16bd4', '#ff7a6b', '#ffd84d', '#fff6d8'], night: ['#0a0620', '#2a1a66', '#5b3fc4', '#3cc4dc', '#c9fbff', '#ff7ad9'] },
   pastel: { name: 'פסטל רגוע', morning: ['#4f7f8c', '#8cc9cf', '#bfe6ea', '#fbe3d6', '#fff8f0', '#f6a871'], noon: ['#4b93a3', '#86d3e0', '#b9e8f0', '#def5f8', '#ffffff', '#f2cf63'], evening: ['#4a4878', '#8d7fc4', '#dc93b4', '#f9c1a6', '#ffecd0', '#fffaf0'], night: ['#0d2830', '#1b4356', '#346c82', '#74bccb', '#dcf3f6', '#ffe48a'] },
+  handheld: { name: 'קונסולה', morning: ['#0f380f', '#306230', '#8bac0f', '#c4d65a', '#eef5c0', '#306230'], noon: ['#205020', '#4f8a2a', '#9bbc0f', '#cfe06a', '#f6fad8', '#306230'], evening: ['#0a2a0a', '#1f4a1f', '#4a7a24', '#9bbc0f', '#e0ec90', '#f6fad8'], night: ['#061806', '#0f380f', '#306230', '#8bac0f', '#e6f2a8', '#f6fad8'] },
   onebit: { name: '1-ביט', morning: ['#06343e', '#a9e7f1', '#a9e7f1'], noon: ['#0b6d7e', '#e9fbfe', '#e9fbfe'], evening: ['#06343e', '#3cc4dc', '#3cc4dc'], night: ['#041418', '#3cc4dc', '#3cc4dc'] },
+};
+/* a scheme dresses the whole app: the scene's ramp, the CSS variables, the tab marker, the wipe, the filling and the mist */
+QL.SCHEMES = {
+  arcade: { pal: 'arcade', css: {}, bar: ['#3cc4dc', '#5b8def', '#a6f3e4', '#ff7ad9', '#5b3fc4'], ink: ['#ff7ad9', '#3cc4dc', '#5b3fc4', '#2a1a66'], tri: ['#ff7ad9', '#ffc93a', '#3cc4dc'], mist: ['#5b3fc4', '#a1418f'] },
+  pastel: { pal: 'pastel', css: { '--bg': 'light-dark(#fffaf6,#1f2038)', '--soft': 'light-dark(#fbe3d6,#2e3052)', '--card': 'light-dark(#fffaf6,#1f2038)', '--ink': 'light-dark(#34335a,#f3eef8)', '--mute': 'light-dark(#625f88,#bdb7da)', '--line': 'light-dark(#e2b8a4,#565a8c)', '--cy': '#9edbe4', '--deep': '#3d3b68', '--link': 'light-dark(#5a4fa0,#bfe6ea)', '--d0': '#23223f', '--d1': '#35335c', '--d2': '#45427a', '--d3': '#56529a', '--d4': '#7268b8', '--a1': '#bfe6ea', '--a2': '#d8d2ee' }, bar: ['#9edbe4', '#b9b0ea', '#e6f8fa', '#dc93b4', '#8d7fc4'], ink: ['#f9c1a6', '#9edbe4', '#8d7fc4', '#4a4878'], tri: ['#f3b3cd', '#f7d98a', '#9edbe4'], mist: ['#7268b8', '#a86f95'] },
+  handheld: { pal: 'handheld', css: { '--bg': 'light-dark(#f6fad8,#10240f)', '--soft': 'light-dark(#dbe8a0,#1d3d1a)', '--card': 'light-dark(#f6fad8,#10240f)', '--ink': 'light-dark(#0f380f,#e9f4c8)', '--mute': 'light-dark(#3f5f2a,#a9c487)', '--line': 'light-dark(#9db455,#42703a)', '--cy': '#9bbc0f', '--deep': '#0f380f', '--link': 'light-dark(#306230,#b5d94a)', '--d0': '#071a07', '--d1': '#0f300f', '--d2': '#1f4a1f', '--d3': '#2a5a2a', '--d4': '#3f7436', '--a1': '#cfe06a', '--a2': '#bdd39a' }, bar: ['#9bbc0f', '#6f9a1f', '#e6f2a8', '#cfe06a', '#306230'], ink: ['#e0ec90', '#9bbc0f', '#306230', '#0f380f'], tri: ['#6f9a1f', '#e0ec90', '#9bbc0f'], mist: ['#306230', '#6f9a1f'] },
+  cyan: { pal: 'cyan', css: { '--bg': 'light-dark(#f3fcfd,#05181d)', '--soft': 'light-dark(#c9edf4,#0c2f39)', '--card': 'light-dark(#f3fcfd,#05181d)', '--line': 'light-dark(#7fc3d1,#1f6272)', '--d0': '#03141a', '--d1': '#06303a', '--d2': '#0b4452', '--d3': '#0b5364', '--d4': '#0b6d7e', '--a1': '#a9e7f1', '--a2': '#b4dbe3' }, bar: ['#3cc4dc', '#1c9db8', '#effbfd', '#a9e7f1', '#0b6d7e'], ink: ['#a9e7f1', '#3cc4dc', '#0b6d7e', '#06343e'], tri: ['#7fdcec', '#e2f9fd', '#3cc4dc'], mist: ['#0b6d7e', '#1c9db8'] },
 };
 const HEAT = ['#7a3b1c', '#d0702f', '#f2a65a', '#ffd9a0', '#fff1d0', '#e8492b'];
 QL.TIMES = {
@@ -42,7 +50,7 @@ const TH = { bayer2: bayer(2), bayer4: bayer(4), bayer8: bayer(8), blue: blue(),
 QL.TH = TH;
 
 const ramp = (cols, n) => Array.from({ length: n }, (_, i) => { const p = i / (n - 1) * (cols.length - 1), k = Math.min(cols.length - 2, Math.floor(p)); return mix(hex(cols[k]), hex(cols[k + 1]), p - k); });
-QL.colorsOf = (S) => { let c = QL.PALETTES[S.palette][S.time]; if (S.weather === 'heat' && !QL.TIMES[S.time].ink && S.palette !== 'cyan' && S.palette !== 'onebit') c = HEAT; return { ramp: ramp(c.slice(0, -1), S.palette === 'onebit' ? 2 : S.colors), acc: hex(c.at(-1)) }; };
+QL.colorsOf = (S) => { let c = QL.PALETTES[S.palette][S.time]; if (S.weather === 'heat' && !QL.TIMES[S.time].ink && S.palette !== 'cyan' && S.palette !== 'handheld' && S.palette !== 'onebit') c = HEAT; return { ramp: ramp(c.slice(0, -1), S.palette === 'onebit' ? 2 : S.colors), acc: hex(c.at(-1)) }; };
 
 /* red channel = tone along the ramp, green channel = how much accent */
 function dither(src, w, h, S, calmTo = 0) {
@@ -83,7 +91,15 @@ function scene(g, w, h, t, S, ground = .8) {
   seedv = 11;
   if (T.ink) for (let i = 0; i < 46; i++) { const x = rnd() * w, y = rnd() * G * .75, p = rnd() * 6; if (grey < .5 && (S.time === 'night' || y < G * .3)) B(x, y, 1, 1, .45 + .5 * (Math.sin(t * 1.6 + p) * .5 + .5)); }
   // sun or moon
-  if (!wet && W !== 'snow') {
+  if (S.sky === 'aurora') for (let k = 0; k < 3; k++) for (let x = 0; x < w; x += 2) { // curtains of light, brightest at the hem
+    const q = x / u, y = h * (.34 + k * .1) + (Math.sin(q * .07 + t * .22 + k * 2) * 7 + Math.sin(q * .19 - t * .3 + k) * 2.5) * u, l = (16 + 7 * Math.sin(q * .13 + t * .5 + k * 3)) * u, f = .5 + .5 * Math.sin(q * .045 - t * .18 + k * 2.4);
+    for (let j = 0; j < 6; j++) B(x, y - l * (j + 1) / 6, 2, l / 6 + 1, j < 4 ? .68 : .55, k === 1 && j > 2 ? .9 : 0, f * (.75 - j * .11)); }
+  if (S.sky === 'space') { const px = w * .47, py = h * .5, r = 10.5 * u, ring = (a, b) => { g.strokeStyle = c(.95, 1); g.lineWidth = Math.max(1, 1.5 * u); g.beginPath(); g.ellipse(px, py, r * 1.75, r * .42, -.32, a, b); g.stroke(); };
+    for (let i = 0; i < 70; i++) { const x = rnd() * w, y = rnd() * G, p = rnd() * 6, z = Math.sin(t * 1.2 + p); B(x, y, 1, 1, .5 + .4 * z); if (i % 14 === 0 && z > .5) { B(x - 1, y, 3, 1, .9); B(x, y - 1, 1, 3, .9); } }
+    ring(Math.PI, 2 * Math.PI); const gp = g.createLinearGradient(px - r, py - r, px + r, py + r); gp.addColorStop(0, c(1)); gp.addColorStop(.5, c(.66)); gp.addColorStop(1, c(.2)); g.fillStyle = gp; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+    g.save(); g.clip(); [-.5, .05, .5].forEach((v, i) => { g.fillStyle = c(.35, 0, .5); g.fillRect(px - r, py + (v + Math.sin(t * .2 + i) * .04) * r, r * 2, r * .16); }); g.restore(); ring(0, Math.PI);
+    const a = t * .35, mx = px + Math.cos(a) * r * 2.5, my = py + Math.sin(a) * r * .9; if (Math.sin(a) > -.3 || Math.abs(Math.cos(a)) > .45) disc(mx, my, 2 * u, .9); const m = t % 6; if (m < .9) for (let i = 0; i < 9; i++) B((86 - m * 70 + i * 2.2) * u, h * .1 + (m * 34 - i * 1.1) * u, 1.6 * u, 1, 1 - i * .08, i < 2 ? 1 : 0); }
+  else if (!wet && W !== 'snow') {
     const r = (S.time === 'evening' ? 10 : W === 'heat' ? 9 : 6.5) * u, ox = T.orb[0] * w, oy = T.orb[1] * h, gl = g.createRadialGradient(ox, oy, r * .6, ox, oy, r * 3.2 * (1 + .06 * Math.sin(t * 1.3)));
     if (S.time === 'night') { disc(ox, oy, r, 1); disc(ox - r * .42, oy - r * .2, r * .85, lerp(s0, s1, .55)); }
     else { const o = W === 'cloud' ? .25 : W === 'heat' ? .75 : .5; gl.addColorStop(0, c(1, o)); gl.addColorStop(1, c(s1, 0, 0)); g.fillStyle = gl; g.fillRect(0, 0, w, G); disc(ox, oy, r, 1, W === 'cloud' ? .6 : 1); }
@@ -168,16 +184,21 @@ QL.drawScene = (cv, S, t, { cssW, cssH, ground = .8, calmTo = .5 } = {}) => {
 
 /* ---------- the coin: the logo's last letter, struck on both faces ---------- */
 const PENG = `.........######.........|.......##########.......|......############......|.....##############.....|....######.....#####....|....####........#####...|...####..........####...|...####...........####..|..####............####..|..####............####..|.#####.............####.|.####..............####.|.####..............####.|.####...............###.|.####..#........#...####|####..####....####..####|####..############..####|####...##########...####|####.....######.....####|####................####|####................####|.##..................###`.split('|');
+const FACES = { // the other designs, smaller grids
+  ghost: '....#####....|..#########..|.###########.|.###########.|###..###..###|###..###..###|#############|#############|#############|#############|#############|##.###.###.##|#...#...#...#',
+  heart: '..###...###..|.#####.#####.|#############|#############|#############|#############|.###########.|..#########..|...#######...|....#####....|.....###.....|......#......',
+  cat: '#...........#|##.........##|###.......###|#############|#############|##..#####..##|##..#####..##|#############|#####...#####|.#####.#####.|..#########..|....#####....' }; for (const k in FACES) FACES[k] = FACES[k].split('|');
+const FACE_RAMP = { ghost: 'violet', heart: 'pink', cat: 'green' }, face = (k, u, v) => { const m = FACES[k]; return m ? m[Math.floor((v / 1.02 + .5) * m.length)]?.[Math.floor((u / 1.1 + .5) * 13)] === '#' : peng(u, v); };
 const peng = (u, v) => { u += .045; v += .085; const x = Math.floor((u / 1.16 + .5) * 24), y = Math.floor((v / 1.08 + .5) * 22); return PENG[y]?.[x] === '#'; };
 const CR = ['#06343e', '#0b6d7e', '#1c9db8', '#3cc4dc', '#8fe6f3', '#f1fdff'].map(hex), GR = ['#5a3a08', '#a86a12', '#d99a1f', '#ffc93a', '#ffe68a', '#fffbe0'].map(hex);
 QL.coinFrame = (R, a, o = {}) => { // R = radius in pixels, a = turn angle
-  const gold = o.gold ?? .35, tex = o.tex ?? .6, D = R * 2 + 1, im = new ImageData(D, D), cs = Math.cos(a), sn = Math.sin(a), f = Math.max(.06, Math.abs(cs)), th = R * .22 * Math.abs(sn), side = Math.sign(sn * cs) || 1, M = TH.bayer4;
-  const set = (x, y, v, gg) => { const n = M[y & 3][x & 3], k = clamp(Math.floor(v * 5 + .5 + (n - .5) * tex * 1.6), 0, 5), c = gg > n ? GR[k] : CR[k], i = (y * D + x) * 4; im.data.set([...c, 255], i); };
+  const gold = o.gold ?? .35, tex = o.tex ?? .6, D = R * 2 + 1, im = new ImageData(D, D), cs = Math.cos(a), sn = Math.sin(a), f = Math.max(.06, Math.abs(cs)), th = R * .22 * Math.abs(sn), side = Math.sign(sn * cs) || 1, M = TH.bayer4, A = RAMPS[FACE_RAMP[o.kind]] || CR;
+  const set = (x, y, v, gg) => { const n = M[y & 3][x & 3], k = clamp(Math.floor(v * 5 + .5 + (n - .5) * tex * 1.6), 0, 5), c = gg > n ? GR[k] : A[k], i = (y * D + x) * 4; im.data.set([...c, 255], i); };
   for (let y = 0; y < D; y++) for (let x = 0; x < D; x++) {
     const X = x - R, Y = y - R, chord = Math.sqrt(Math.max(0, (R + .3) ** 2 - Y * Y)); if (!chord || Math.abs(Y) > R) continue;
     const hw = chord * f * (1 - .11 * Math.abs(sn)), fx = X + side * th / 2, U = fx / (f * (1 - .11 * Math.abs(sn))) / R, V = Y / R, r = Math.hypot(U, V);
     if (Math.abs(fx) <= hw) { // face
-      const E = .9, q = peng(U / E, V / E), hi = q && !peng((U - 1.5 / R) / E, (V - 1.5 / R) / E), lo = !q && peng((U - 1.5 / R) / E, (V - 1.5 / R) / E), band = Math.abs(U + V * .7 - lerp(-1.75, 1.75, (a / Math.PI + .5) % 1));
+      const E = .9, q = face(o.kind, U / E, V / E), hi = q && !face(o.kind, (U - 1.5 / R) / E, (V - 1.5 / R) / E), lo = !q && face(o.kind, (U - 1.5 / R) / E, (V - 1.5 / R) / E), band = Math.abs(U + V * .7 - lerp(-1.75, 1.75, (a / Math.PI + .5) % 1));
       let v = .56 - (U + V) * .13, gg = 0; if (r > .86) { v = .72 - (U + V) * .36; gg = gold * .9; } else if (r > .78) v = .22; else if (q) { v = hi ? 1 : .86; gg = gold * .35; } else if (lo) v = .1;
       if (band < .15) { v += q ? .1 : .24; gg += gold * .6; } set(x, y, clamp(v), gg);
     } else if (th > .4 && Math.abs(X - side * th / 2) <= hw + .5 || Math.abs(X) < Math.max(1, th / 2) && f < .1) set(x, y, (y & 1 ? .5 : .16) + (V < -.4 ? .2 : 0), gold * .5); // ridged edge
@@ -198,8 +219,8 @@ const PW = 112, PH = 66, LAY = (() => {
     const k = at(x, z); H[x + ',' + z] = k + 1; out.push({ i, z, k, X: PW / 2 + x * 5 + (z % 2) * 2 + (k % 2) * 2 - 1 + Math.round((R() - .5) * 4), Y: PH - 10 + z * 2 - k * 2 - (k && R() < .45 ? 1 : 0), v: R() }); }
   return out; })();
 const ORDER = [...LAY].sort((a, b) => a.z - b.z || a.k - b.k);
-QL.flat = gold => [0, 1, 2].map(v => { const cv = document.createElement('canvas'); cv.width = 9; cv.height = 4; const g = cv.getContext('2d'), r = (x, y, w, c) => { g.fillStyle = c; g.fillRect(x, y, w, 1); }, G = v === 0;
-  r(2, 0, 5, G ? '#ffe68a' : '#8fe6f3'); r(0, 1, 9, G ? '#ffc93a' : '#3cc4dc'); r(2, 1, 3, v === 1 ? '#ffe68a' : '#f1fdff'); r(0, 2, 9, G ? '#d99a1f' : '#1c9db8'); for (let x = 1; x < 9; x += 2) r(x, 2, 1, G ? '#a86a12' : '#0b6d7e'); r(1, 3, 7, G ? '#5a3a08' : '#06343e'); return cv; });
+QL.flat = gold => [0, 1, 2].map(v => { const cv = document.createElement('canvas'); cv.width = 9; cv.height = 4; const g = cv.getContext('2d'), r = (x, y, w, c) => { g.fillStyle = c; g.fillRect(x, y, w, 1); }, G = v === 0, A = (RAMPS[FACE_RAMP[QL.kind]] || CR).map(a => `rgb(${a})`);
+  r(2, 0, 5, G ? '#ffe68a' : A[4]); r(0, 1, 9, G ? '#ffc93a' : A[3]); r(2, 1, 3, v === 1 ? '#ffe68a' : A[5]); r(0, 2, 9, G ? '#d99a1f' : A[2]); for (let x = 1; x < 9; x += 2) r(x, 2, 1, G ? '#a86a12' : A[1]); r(1, 3, 7, G ? '#5a3a08' : A[0]); return cv; });
 QL.Pile = class {
   constructor(cv, gold = .6) { this.cv = cv; cv.width = PW; cv.height = PH; this.n = 0; this.amount = 0; this.born = []; this.gone = []; this.gold = gold; this.sp = QL.flat(); this.hop = this.glint = -9; this.next = 0; }
   set(amount, t, now = false) { const n = QL.coinsFor(amount), up = QL.stageOf(amount) > QL.stageOf(this.amount); this.amount = amount; for (let i = this.n; i < n; i++) this.born[i] = now ? -9 : t + (i - this.n) * Math.min(.03, 2.2 / (n - this.n)); if (n < this.n) for (let i = n; i < this.n; i++) this.gone.push([i, t + (this.n - i) * .004]); this.n = n; if (up && !now) this.hop = t + .5; if (up) this.next = t + 3; return up; }
@@ -218,7 +239,7 @@ QL.Pile = class {
 
 /* ---------- badges and cups: grey shapes, dithered into a metal ---------- */
 const PK = ['#2a0f3d', '#6a2fb5', '#d16bd4', '#ff7ad9', '#ffc2ee', '#fff6ff'].map(hex), SV = ['#1c2740', '#4a5f86', '#8fa3c4', '#c4d3e8', '#e9f1fb', '#ffffff'].map(hex), BZ = ['#3a1609', '#7d3a1a', '#c46b34', '#f0a05e', '#ffd0a0', '#fff2e0'].map(hex), GN = ['#06302c', '#0d6b5a', '#1fae86', '#5be0a8', '#b6f7d6', '#f3fffa'].map(hex);
-const RAMPS = { gold: GR, cyan: CR, pink: PK, silver: SV, bronze: BZ, green: GN, locked: ['#101b2c', '#1b2a42', '#2a3c59', '#3b5073', '#50678c', '#6a82a8'].map(hex) };
+const RAMPS = { violet: ['#1c0f3d', '#3a2580', '#6a4fd0', '#a98bff', '#d6c7ff', '#faf7ff'].map(hex), gold: GR, cyan: CR, pink: PK, silver: SV, bronze: BZ, green: GN, locked: ['#101b2c', '#1b2a42', '#2a3c59', '#3b5073', '#50678c', '#6a82a8'].map(hex) };
 const tmp = document.createElement('canvas');
 function metal(cv, N, ramp, paint, t, dy = 0, top = null) { // paint(g) draws in greys on an N grid
   tmp.width = tmp.height = N; const g = tmp.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, N, N); paint(g); const im = g.getImageData(0, 0, N, N), d = im.data, M = TH.bayer4, P = RAMPS[ramp], a = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 120 ? 1 : 0;
@@ -254,6 +275,7 @@ QL.badge = (cv, o, t) => metal(cv, 48, o.ramp, g => { g.fillStyle = gr(g, 6, 4, 
   const l = document.createElement('canvas'); l.width = l.height = 48; const h = l.getContext('2d'); h.fillStyle = h.strokeStyle = '#000'; SYM[o.sym](h, t); g.globalAlpha = 1; g.drawImage(l, 1.5, 1.5); h.globalCompositeOperation = 'source-in'; h.fillStyle = gr(h, 10, 8, 36, 40, 1, .72); h.fillRect(0, 0, 48, 48); g.drawImage(l, 0, 0); }, t);
 const EMO = {}; const cupEmoji = ch => { if (EMO[ch]) return EMO[ch]; const c = document.createElement('canvas'); c.width = c.height = 20; const g = c.getContext('2d', { willReadFrequently: true }); g.font = '16px "Apple Color Emoji","Noto Color Emoji",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 10, 11); // hard pixels with a dark outline, so it reads on any metal
   const im = g.getImageData(0, 0, 20, 20), d = im.data, a = []; for (let i = 0; i < 400; i++) a[i] = d[i * 4 + 3] > 110; for (let i = 0; i < 400; i++) { const x = i % 20; if (a[i]) { d[i * 4 + 3] = 255; for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.min(255, Math.round(d[i * 4 + k] * 1.12 / 36) * 36); } else if ((x && a[i - 1]) || (x < 19 && a[i + 1]) || a[i - 20] || a[i + 20]) { d[i * 4] = 42; d[i * 4 + 1] = 15; d[i * 4 + 2] = 61; d[i * 4 + 3] = 255; } else d[i * 4 + 3] = 0; } return EMO[ch] = d; };
+QL.emoji = (cv, ch) => { cv.width = cv.height = 20; const d = cupEmoji(ch); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d), 20, 20), 0, 0); };
 QL.cup = (cv, ramp, emoji, t) => { const hop = t % 4 < .5 ? -Math.abs(Math.sin(t % 4 / .5 * Math.PI * 2)) * 3 * (1 - t % 4 / .5) : 0; metal(cv, 48, ramp, g => { g.strokeStyle = gr(g, 4, 8, 44, 24, .9, .3); g.lineWidth = 3.4; [[10, -1], [38, 1]].forEach(([x]) => { g.beginPath(); g.arc(x, 17, 6, 0, 7); g.stroke(); }); g.fillStyle = gr(g, 9, 0, 40, 0, .95, .2); g.beginPath(); g.moveTo(9, 7); g.lineTo(39, 7); g.quadraticCurveTo(39, 28, 27, 33); g.lineTo(27, 37); g.lineTo(34, 40); g.lineTo(34, 45); g.lineTo(14, 45); g.lineTo(14, 40); g.lineTo(21, 37); g.lineTo(21, 33); g.quadraticCurveTo(9, 28, 9, 7); g.fill(); g.fillStyle = 'rgb(250,250,250)'; g.fillRect(8, 5, 32, 3); }, t, hop, cupEmoji(emoji)); };
 
 /* ---------- splash: the icon draws itself, then the name lands letter by letter, frame by frame ---------- */

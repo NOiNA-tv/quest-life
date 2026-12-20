@@ -5,6 +5,8 @@ const T0 = performance.now(); export const now = () => (performance.now() - T0) 
 export const COL = ['#3cc4dc', '#ff7ad9', '#ffc93a', '#a98bff'], SRC = ['Journey', 'Rituals', 'Bounties', 'תלקיט'], JOY = .7;
 const N = QL.TH.blue;
 
+let INK = QL.SCHEMES.arcade.ink.map(QL.RGB), BAR = QL.SCHEMES.arcade.bar.map(QL.RGB);
+
 /* ---------- sound ---------- */
 let ac, bus, vol; export const sound = { v: .5 };
 const audio = () => {
@@ -28,7 +30,8 @@ const SND = {
 export const play = (k, ...a) => navigator.userActivation?.hasBeenActive !== false && audio() && SND[k](...a);
 
 /* ---------- coins that fly from a quest to the pile ---------- */
-const coin = QL.sheet(11, { gold: .65, tex: .4 }), big = QL.sheet(27, { gold: .65, tex: .4 }), cv = $('#fx'), g = cv.getContext('2d');
+const struck = {}; export const coinSheet = (k, R = 27) => struck[k + R] ||= QL.sheet(R, { gold: .65, tex: .4, kind: k });
+let coin = coinSheet('peng', 11), big = coinSheet('peng'); const cv = $('#fx'), g = cv.getContext('2d');
 let parts = [], pops = [], lastClink = 0;
 export const spinCoin = (c, turn, size) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); QL.blit(x, size > 40 ? big : coin, turn, c.width / 2, c.height / 2, size); };
 export const flying = () => parts.reduce((a, p) => a + p.share, 0);
@@ -59,7 +62,7 @@ export function drawFx(dt, onLand) {
 }
 
 /* ---------- between tabs: blue-noise pixels come in from the new tab's side ---------- */
-const COVER = .17, OPEN = .22, MOVE = .2, INK = [[255, 122, 217], [60, 196, 220], [91, 63, 196], [42, 26, 102]], wc = document.createElement('canvas');
+const COVER = .17, OPEN = .22, MOVE = .2, wc = document.createElement('canvas');
 export const W = { hid: 0, seen: -9, at: -9, dir: 1 }; let swap;
 export function wipe(dir, change) { W.dir = dir; W.at = now(); play('tab'); if (still) return change(); W.hid = 1; clearTimeout(swap); swap = setTimeout(() => { change(); W.hid = 0; W.seen = now(); }, COVER * 1000); }
 function drawWipe(T, open) {
@@ -72,7 +75,7 @@ const MAIN = { ind: null, from: 0, get at() { return W.at; } }; export const tab
 export function drawBar(c, tab, t, s0 = MAIN) { // the marker, on the scene's own grid
   const w = Math.round(c.clientWidth / 2), h = Math.round(c.clientHeight / 2); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const x = c.getContext('2d'), cw = w / 3, to = 2 - tab; if (s0.ind == null) s0.ind = s0.from = to; const from = s0.from, q = still ? 1 : cap((t - s0.at) / MOVE, 0, 1), z = q - 1, ind = s0.ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
-  const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = [[60, 196, 220], [91, 141, 239], [166, 243, 228], [255, 122, 217], [91, 63, 196]];
+  const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = BAR;
   for (let y = y0; y < y1; y++) for (let i = Math.max(0, Math.floor(a)); i < Math.min(w, b); i++) { const n = N[y & 31][i & 31]; let k = -1;
     if (i >= x0 && i < x1) { if (Math.min(i - x0, x1 - 1 - i) + Math.min(y - y0, y1 - 1 - y) < 3) continue; const v = (y - y0) / (y1 - y0), s = Math.abs(i - x0 + y * .6 - gl); k = s < 5 && n > s / 5 ? 2 : (v - .45) * .95 > n ? 1 : 0; }
     else if (q < 1) { const far = i < x0 ? (i - a) / Math.max(1, x0 - a) : (b - i) / Math.max(1, b - x1); if (far * (1 - q * .6) > n) k = far > .55 + (n - .5) * .4 ? 3 : 4; }
@@ -103,4 +106,9 @@ export function heat(c, t, cool) {
 const url = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = f(i, j, N[j & 31][i & 31]); if (s) { x.fillStyle = s; x.fillRect(i * 2, j * 2, 2, 2); } } return `url(${c.toDataURL()})`; };
 export const dots = (col, v) => url(32, 32, (x, y, n) => n < v && col);
 const pill = h => { const r = h / 2, L = []; for (let y = 0; y < h; y += 2) { const i = Math.round((r - Math.sqrt(Math.max(0, r * r - (r - y - 1) ** 2))) / 2) * 2; L.push([i, y], [i, y + 2]); } return `polygon(${[...L.map(([x, y]) => `${x}px ${y}px`), ...L.reverse().map(([x, y]) => `calc(100% - ${x}px) ${y}px`)].join(',')})`; }; // a pill cut in 2px steps
-const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--fill', url(32, 80, (x, y, n) => n < Math.min(.62, (y + 1) / 14) && '#000')); css.setProperty('--tri', url(32, 32, (x, y) => { const n = N[(y + 11) & 31][(x + 5) & 31]; return n < .36 ? '#ff7ad9' : n < .68 ? '#ffc93a' : '#3cc4dc'; })); css.setProperty('--mist', url(32, 32, (x, y, n) => (n < .18 ? '#5b3fc4' : n > .9 ? '#a1418f' : 0))); css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
+const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--fill', url(32, 80, (x, y, n) => n < Math.min(.62, (y + 1) / 14) && '#000'));  css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
+let vars = []; export function dress(kind, S) { // the coin and the colours in use
+  coin = coinSheet(kind, 11); big = coinSheet(kind); QL.kind = kind; INK = S.ink.map(QL.RGB); BAR = S.bar.map(QL.RGB); vars.forEach(k => css.removeProperty(k)); vars = Object.keys(S.css); vars.forEach(k => css.setProperty(k, S.css[k]));
+  css.setProperty('--tri', url(32, 32, (x, y) => { const n = N[(y + 11) & 31][(x + 5) & 31]; return S.tri[n < .36 ? 0 : n < .68 ? 1 : 2]; })); css.setProperty('--mist', url(32, 32, (x, y, n) => (n < .18 ? S.mist[0] : n > .9 ? S.mist[1] : 0))); $('meta[name=theme-color]')?.setAttribute('content', S.bar[0]);
+}
+dress('peng', QL.SCHEMES.arcade);

@@ -14,6 +14,7 @@ import { ECO, ECO_TEXT, ECO_GROUPS, LEVELS, gday, tier, habitCoins, eventCoins, 
 import { L, local, open, put, drop, has, ever, pref, setPref, dayRows, sum, total, sync, recount } from './ledger.js';
 import { $, still, cap, now, COL, SRC, sound, play, burst, flying, ground, drawFx, drawBar, tabFrom, wipe, W, dots, orb, heat, spinCoin } from './fx.js';
 import * as statistics from './stats.js';
+import * as shop from './shop.js';
 
 const back = auth.handleRedirect(), NAMES = ['Journey', 'Rituals', 'Bounties'];
 let ago = 0, drag = null, peek = null, day = gday(), tab = 1, editing = false, moreT = false, sky = 0, spin = 0, wx = null, dig = null, pane = '', popped = null, ready = null;
@@ -57,10 +58,10 @@ const PAST = ['', 'אתמול', 'שלשום'];
 async function markHabit(h, el) {
   const g = ago, d = seenDay(), k = ymd(d); if (!await can()) return; const n = valueOn(h, d) + 1;
   const t = tier(lastMark(H.log, h.id, d), d), row = { id: hId(h, n, k), k: 1, e: h.emoji, n: h.name, c: habitCoins(eco(), t, n, lvlH(h)) }; setValue(h.id, d, n);
-  if (g) { popped = h.id; play('done'); return award({ ...row, day: k, t: +d + 12 * 36e5 }, null, `נוסף ל${PAST[g]}!`); } // those coins belong to that day's pile, so nothing flies to today's
-  award(row, el, n > 1 ? `פעם ${n} היום!` : SAY[t]);
+  if (g) { popped = h.id; play('done'); award({ ...row, day: k, t: +d + 12 * 36e5 }, null, `נוסף ל${PAST[g]}!`); return shield(); } // those coins belong to that day's pile, so nothing flies to today's
+  award(row, el, n > 1 ? `פעם ${n} היום!` : SAY[t]); shield();
 }
-async function unmarkHabit(h) { const d = seenDay(); if (!await can()) return; const n = valueOn(h, d); if (!n) return; setValue(h.id, d, n - 1); refund(hId(h, n, ymd(d)), '↩', 'הסימון בוטל', h.name); }
+async function unmarkHabit(h) { const d = seenDay(); if (!await can()) return; const n = valueOn(h, d); if (!n) return; setValue(h.id, d, n - 1); refund(hId(h, n, ymd(d)), '↩', 'הסימון בוטל', h.name); shield(); }
 const kept = {}; // a reminder that went away with the mark comes back with the undo
 async function markTask(t, el) {
   if (!await can() || String(t.id).startsWith('tmp-')) return; const s = split(t.title, '📝'), r = reminderOf(t.id);
@@ -97,10 +98,10 @@ async function digest() {
 }
 
 /* ---------- toasts ---------- */
-let tt; function pill(html, bad, ms) { const el = $('#toast'); el.className = bad ? 'bad' : ''; el.innerHTML = `<div>${html}</div>`; void el.offsetWidth; el.classList.add('in'); clearTimeout(tt); tt = setTimeout(() => el.classList.replace('in', 'out') || 0, ms); }
+let tt; function pill(html, bad, ms) { const el = $('#toast'); el.className = bad ? 'bad' : ''; el.innerHTML = `<div>${html}</div>`; if (el.showPopover) { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } void el.offsetWidth; el.classList.add('in'); clearTimeout(tt); tt = setTimeout(() => el.classList.replace('in', 'out') || 0, ms); }
 const say1 = (e, a, b, n, bad) => pill(`<span class="te">${esc(e)}</span><span class="tx">${esc(a)}<small>${esc(b)}</small></span><span class="tn">${n > 0 ? '+' : ''}${n}</span>`, bad, 3400);
 toasts.listeners.add(t => { if (t) pill(`<span class="te">${t.undo ? '🗑️' : '📜'}</span><span class="tx" style="white-space:normal">${esc(t.text)}</span>${t.undo ? '<button data-undo>ביטול</button>' : '<span></span>'}`, true, 6000); else if ($('#toast [data-undo]')) $('#toast').classList.replace('in', 'out'); });
-$('#toast').onclick = e => { if (e.target.closest('[data-undo]')) { undoToast(); play('undo'); } };
+$('#toast').onclick = e => { if (e.target.closest('[data-shop]')) { $('#toast').classList.replace('in', 'out'); return market(); } if (e.target.closest('[data-undo]')) { undoToast(); play('undo'); } };
 
 /* ---------- drawing the page ---------- */
 const PAGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M3 5h18v16H3zM8 2.5v4M16 2.5v4"/></svg>', PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg>';
@@ -130,7 +131,7 @@ $('#tabs').insertAdjacentHTML('beforeend', NAMES.map((n, i) => `<button role="ta
 function render() {
   const e = evs().filter(paying), h = rituals(), b = bounties().now, cnt = [[e.filter(x => x.end <= new Date()).length, e.length], [h.filter(x => valueOn(x, day)).length], [b.filter(doneAt).length, b.length]], w = state.mode === 'away' ? 0 : waiting().length;
   document.querySelectorAll('#tabs button').forEach((x, i) => { x.innerHTML = `${NAMES[i]}<small>${cnt[i].join('/')}</small>${i === 0 && w && tab ? `<em aria-label="${w === 1 ? 'אירוע אחד מחכה' : `${w} אירועים מחכים`} לאיסוף">${w}</em>` : ''}`; x.setAttribute('aria-selected', i === tab); });
-  const html = panes(); if (html !== pane && !W.hid && !drag) { pane = html; const f = document.activeElement?.closest?.('#pane [data-h],#pane [data-t]')?.parentElement.dataset.id; $('#pane').innerHTML = html; if (popped) { document.querySelector(`#pane [data-id="${CSS.escape(popped)}"]`)?.classList.add('pop'); popped = null; } if (f) document.querySelector(`#pane [data-id="${CSS.escape(f)}"] button`)?.focus({ preventScroll: true }); }
+  wear(); tempt(); const html = panes(); if (html !== pane && !W.hid && !drag) { pane = html; const f = document.activeElement?.closest?.('#pane [data-h],#pane [data-t]')?.parentElement.dataset.id; $('#pane').innerHTML = html; if (popped) { document.querySelector(`#pane [data-id="${CSS.escape(popped)}"]`)?.classList.add('pop'); popped = null; } if (f) document.querySelector(`#pane [data-id="${CSS.escape(f)}"] button`)?.focus({ preventScroll: true }); }
   $('#dn').textContent = dayName(day); $('#dd').textContent = longDate(day); next(); light(); alarm();
   const p = dig?.n ? Math.round(dig.r / dig.n * 100) : 0; $('#digb i').style.width = p + '%'; $('#digb').setAttribute('aria-valuenow', p); $('#digl').hidden = !dig?.n; $('#diga>span').textContent = p === 100 ? '✓' : '¶'; $('#digl>bdi').textContent = dig?.n ? `${dig.r}/${dig.n}` : ''; if (!demo()) $('#diga').href = DIGEST_URL;
   const n = $('#note'); n.hidden = state.mode === 'live' && !state.error; if (!n.hidden) n.innerHTML = state.mode === 'live' ? '<span>גוגל לא ענה. מוצג מה שנשמר במכשיר.</span><button data-retry>שוב</button>' : `<span>${demo() ? 'אלה נתונים לדוגמה.' : 'החיבור לגוגל פג.'}</span><button data-login>חיבור לגוגל</button>`;
@@ -152,9 +153,10 @@ function next() {
   el.innerHTML = `<span>${esc(s.e)}</span><b>${esc(s.n)}</b><small>${esc(sub)}</small>`; if (href) el.href = href; else el.removeAttribute('href');
 }
 const LOOK = { dither: 'blue', palette: 'arcade', px: 2, colors: 6, strength: 1, contrast: 1.2, calm: .25, place: 'givatayim' };
+const veil = l => { if (l.sky === 'snow') l.weather = 'snow'; else if (l.sky) { l.time = 'night'; l.weather = 'sun'; } return l; }; // a special sky wins over the real one
 function light() { // the sky follows the real sun and weather
   const m = s => { const [a, b] = s.split(':'); return a * 60 + +b; }, d = new Date(), t = d.getHours() * 60 + d.getMinutes(), up = m(wx?.today?.sunrise || '06:20'), dn = m(wx?.today?.sunset || '17:30'), c = wx?.code ?? 0;
-  LOOK.time = t < up - 25 || t > dn + 25 ? 'night' : t < 11 * 60 ? 'morning' : t < dn - 100 ? 'noon' : 'evening'; LOOK.weather = c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 3 ? 'cloud' : wx?.now >= 33 ? 'heat' : 'sun';
+  LOOK.time = t < up - 25 || t > dn + 25 ? 'night' : t < 11 * 60 ? 'morning' : t < dn - 100 ? 'noon' : 'evening'; LOOK.weather = c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 3 ? 'cloud' : wx?.now >= 33 ? 'heat' : 'sun'; veil(LOOK);
   $('#hero').classList.toggle('lt', !!QL.TIMES[LOOK.time].ink); $('#wx').innerHTML = wx ? `${wmo(wx.code, wx.isDay).icon} <bdi>${wx.now}°</bdi>` : ''; $('#wx').setAttribute('aria-label', wx ? `${wx.now} מעלות, ${wmo(wx.code).label}. פרטים` : 'מזג האוויר');
 }
 /* tooltips: the same grain as the sky, falling into place */
@@ -242,13 +244,23 @@ function editor(kind, it) { // one modal for rituals and bounties, new or existi
 
 const TILE = COL.map(c => dots(c, .8)), mins = r => hm(new Date(r.t));
 function daySheet(d, from) { // from: where on the statistics page to come back to
-  const raw = dayRows(d), l = []; for (const r of raw) { const p = l.at(-1); if (r.k === 3 && p?.k === 3 && r.c === eco().dig && r.n === p.one) { p.c += r.c; p.q++; p.n = `${p.q} פריטים בתלקיט`; } else l.push({ ...r, q: 1, one: r.n }); } // a reading session is one line
+  const raw = dayRows(d), l = []; for (const r of raw) { const p = l.at(-1); if (r.k === 3 && p?.k === 3 && r.n === p.one) { p.c += r.c; p.q++; p.n = `${p.q} פריטים בתלקיט`; } else l.push({ ...r, q: 1, one: r.n }); } // a reading session is one line
   const n = sum(raw), mx = Math.max(1, ...l.map(r => r.c)), by = [0, 1, 2, 3].map(k => sum(raw.filter(r => r.k === k))), D = fromYmd(d);
   const $$ = sheet(`<div class="hd"><div><small>${relDayLabel(D, day)}, ${dayName(D)} ${longDate(D)}</small><b>${n.toLocaleString('en-US')}</b></div><canvas></canvas>${X}</div>${l.length ? `<div class="run" tabindex="0" role="img" aria-label="מהלך היום">${l.map(r => `<div><b>${r.c}</b><span>${esc(r.e)}</span><i style="height:${Math.round((16 + r.c / mx * 74) / 2) * 2}px;background-image:${TILE[r.k]};background-color:${COL[r.k]}55"></i><small>${mins(r)}</small></div>`).join('')}</div><div class="src">${SRC.map((s, k) => (by[k] ? `<span><i style="background:${COL[k]}"></i>${s} <bdi>${by[k]}</bdi></span>` : '')).join('')}</div><ol>${l.map(r => `<li><time>${mins(r)}</time><span>${esc(r.e)}</span><span>${esc(r.n)}</span><b style="color:${COL[r.k]}">+${r.c}</b></li>`).join('')}</ol>` : `<p class="none">${d === key() ? 'עוד אין מטבעות היום. הקווסט הראשון שיסומן יופיע כאן.' : 'יום של מנוחה. לא נאספו מטבעות.'}</p>`}${from ? '<button class="del" data-b style="color:#8fe6f3">חזרה לסטטיסטיקה</button>' : ''}`, 'המטבעות של היום');
   const p = new QL.Pile($$('.hd canvas'), .65); p.set(n, now()); live = t => p.draw(t); if (n) play('pour'); if (from) $$('[data-b]').onclick = () => stats(from);
 }
 
-function stats(back) { const $$ = sheet(statistics.html(X), 'סטטיסטיקה', 'full st'), draw = statistics.mount($$('div'), { day, dig, look: LOOK, back, onDay: daySheet }); live = t => draw(t, sky); }
+function stats(back) { const $$ = sheet(statistics.html(X), 'סטטיסטיקה', 'full st'), draw = statistics.mount($$('div'), { day, dig, look: LOOK, back, onDay: daySheet, onShop: market }); live = t => draw(t, sky); }
+
+/* ---------- the shop: only from the statistics page, or from its own toast ---------- */
+const market = () => shop.page({ day, key, sheet, X, rituals, back: () => stats(), say: say1, ready: () => ready, guard: shield, worn: wear, draw: f => { live = t => f(t, sky); }, view: (k, v) => { const l = { ...LOOK, px: 1.5, sky: k === 'sky' ? (v === 'real' ? '' : v) : '' }; if (k === 'scheme') return { ...l, palette: QL.SCHEMES[v].pal, time: 'evening', weather: 'sun' }; return veil(l); } });
+function wear() { if (!shop.dress(LOOK)) return; pile.sp = QL.flat(); light(); }
+function shield() { const l = shop.guard(day, habitById); l.forEach(x => setTimeout(() => { play('stage'); pill(`<span class="te">🛡️</span><span class="tx">מגן הרצף עבד!<small>${esc(x.n)}: יום ${dayName(fromYmd(x.d))} מכוסה</small></span><span></span>`, false, 4200); }, 3600)); }
+let told = null, waits = false; function tempt() { // a prize has just come within reach
+  if (booting || waits) return; const r = shop.ripe().map(g => g.id); told ??= demo() ? r : local.get('told') || []; const save = () => { if (!demo()) local.set('told', told); };
+  if (told.some(x => !r.includes(x))) { told = told.filter(x => r.includes(x)); save(); } if (!r.some(x => !told.includes(x))) return; waits = true;
+  setTimeout(() => { waits = false; if (dlg.open || document.hidden || $('#toast').classList.contains('in')) return tempt(); const g = shop.ripe().filter(x => !told.includes(x.id)).at(-1); if (!g) return; told = shop.ripe().map(x => x.id); save(); play('stage'); pill(`<span class="te">${g.e}</span><span class="tx">אפשר לקנות!<small>${esc(g.n)} מחכה בחנות</small></span><button data-shop>לחנות</button>`, false, 6000); }, 3800);
+}
 
 /* ---------- settings: a short menu, a page for each subject ---------- */
 const choice = (id, l, v) => `<div class="seg" data-seg="${id}">${l.map(([k, n]) => `<button data-v="${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>`;
@@ -287,7 +299,7 @@ function frame(ms) {
 let sp0 = 0, spEnd = 0; function splash(ms) { const c = $('#splash'); if (!c) return false; sp0 ||= ms; if (still) { c.remove(); return false; } const t = (ms - sp0) / 1000; if (t < 2.5) { QL.splash(c, t * 1.5, { look: 'dither', px: 2, dither: 'blue', check: true, more: true, gap: 8 }); return true; } if (!spEnd) { spEnd = ms; c.classList.add('out'); } if (ms - spEnd > 300) c.remove(); return false; }
 if ($('#splash')) $('#splash').onclick = () => { if (sp0) sp0 = performance.now() - 2600; };
 
-async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); digest().catch(() => {}); }
+async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); shield(); digest().catch(() => {}); }
 async function boot() {
   sound.v = local.get('vol') ?? .5; document.fonts?.load('700 8px Silkscreen', 'QUEST LIFE').catch(() => {}); document.fonts?.load("60px 'Jersey 10'", '+1').catch(() => {});
   let raf = 0; subscribe(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }); state.day = day; requestAnimationFrame(frame);

@@ -5,7 +5,7 @@ import { state, api, emit } from './data.js';
 import { AuthError } from './google.js';
 
 const SHEET = 'Quest Life – מטבעות', TABS = ['מטבעות', 'הגדרות'];
-const HEAD = ['id', 'יום', 'שעה', 'סוג', 'אימוג׳י', 'שם', 'מטבעות', 'מצב', 'עודכן'], KINDS = ['Journey', 'Rituals', 'Bounties', 'תלקיט'];
+const HEAD = ['id', 'יום', 'שעה', 'סוג', 'אימוג׳י', 'שם', 'מטבעות', 'מצב', 'עודכן'], KINDS = ['Journey', 'Rituals', 'Bounties', 'תלקיט', 'חנות'];
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem('ql:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ql:' + k, JSON.stringify(v)); } catch { /* full or blocked */ } }, del(k) { try { localStorage.removeItem('ql:' + k); } catch { /* ignore */ } } };
 export const local = ls;
 
@@ -23,12 +23,15 @@ export function drop(id) { const r = L.rows[id]; if (!r || r.x) return 0; r.x = 
 export const pref = (k, d) => (L.prefs[k] ? L.prefs[k].v : d);
 export function setPref(k, v) { L.prefs[k] = { v, u: Date.now() }; changed(); }
 
-let index = null; // day → rows, rebuilt after a change
+let index = null, shop = []; // day → rows, rebuilt after a change
 export const recount = () => { index = null; };
-const byDay = () => { if (index) return index; index = new Map(); for (const r of Object.values(L.rows)) if (!r.x) (index.get(r.day) || index.set(r.day, []).get(r.day)).push(r); index.forEach(l => l.sort((a, b) => a.t - b.t)); return index; };
+const byDay = () => { if (index) return index; index = new Map(); shop = []; for (const r of Object.values(L.rows)) if (!r.x && r.k === 4) shop.push(r); else if (!r.x) (index.get(r.day) || index.set(r.day, []).get(r.day)).push(r); index.forEach(l => l.sort((a, b) => a.t - b.t)); return index; };
 export const dayRows = d => byDay().get(d) || [];
 export const sum = l => l.reduce((a, r) => a + r.c, 0);
 export const total = () => { let n = 0; byDay().forEach(l => { n += sum(l); }); return n; };
+
+export const bought = () => { byDay(); return shop; }; // purchases live in the same sheet and never touch a day or the total
+export const spent = () => sum(bought());
 
 const iso = t => new Date(t).toISOString();
 const toRows = () => ({

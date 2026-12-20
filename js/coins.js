@@ -2,7 +2,7 @@
 import { startOfDay, ymd, addDays, fromYmd } from './util.js';
 import { suggestEmojis } from './emoji.js';
 
-export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, dig: 10, digEnd: 250 };
+export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, dig: 5, digEnd: 250 };
 export const ECO_GROUPS = [['רמות קושי', ['easy', 'base', 'hard']], ['אירועים', ['evHalf', 'evMax']], ['בונוסים לטקסים', ['month', 'week', 'day', 'rep', 'repMax']], ['תלקיט', ['dig', 'digEnd']]];
 export const ECO_TEXT = {
   easy: 'קווסט קל', base: 'קווסט רגיל', hard: 'קווסט קשה', evHalf: 'לכל חצי שעה נוספת', evMax: 'תקרה לאירוע אחד',
@@ -23,6 +23,8 @@ export const habitCoins = (eco, t, n, lvl = 'base') => Math.round(eco[lvl] * (1 
 export const eventCoins = (eco, ev) => Math.min(eco.evMax, eco.base + eco.evHalf * Math.max(0, Math.round((ev.end - ev.start) / 18e5) - 1));
 // the calendar has no difficulty field: length decides, through the same coins
 export const eventLevel = (eco, ev) => { const c = eventCoins(eco, ev); return c >= eco.hard ? 'hard' : c > eco.base ? 'base' : 'easy'; };
+// how many times a streak of R days was completed, day len-1 first; ok: one miss in the middle is forgiven
+export function runs(done, len, R, ok) { let c = 0, q = 0, miss = 0; for (let i = len - 1; i >= 0; i--) { if (done(i)) q++; else if (ok && !miss && q) { miss = 1; q++; } else { q = 0; miss = 0; } if (q === R) { c++; q = 0; miss = 0; } } return c; }
 export const LEVELS = { easy: 'קל', base: 'רגיל', hard: 'קשה' };
 export const lastMark = (log, id, before) => {
   const b = ymd(before); let best = null;
