@@ -24,6 +24,7 @@ export const pref = (k, d) => (L.prefs[k] ? L.prefs[k].v : d);
 export function setPref(k, v) { L.prefs[k] = { v, u: Date.now() }; changed(); }
 
 let index = null; // day → rows, rebuilt after a change
+export const recount = () => { index = null; };
 const byDay = () => { if (index) return index; index = new Map(); for (const r of Object.values(L.rows)) if (!r.x) (index.get(r.day) || index.set(r.day, []).get(r.day)).push(r); index.forEach(l => l.sort((a, b) => a.t - b.t)); return index; };
 export const dayRows = d => byDay().get(d) || [];
 export const sum = l => l.reduce((a, r) => a + r.c, 0);

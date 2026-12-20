@@ -72,8 +72,11 @@ const seed = () => {
 
 // ---------- state ----------
 const saved = store.get('habits');
+// the sheet is shared with the older app, which has a kind of counter this one doesn't: those rows are handed back as they came, and nothing here knows them
+const foreign = h => h.kind === 'count' && h.sign === 'neg', whole = () => [...H.list, ...H.other].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const first = (saved?.list || seed()).map(h => ({ ...h, show: normShow(h.show) }));
 export const H = {
-  known: !!saved, list: (saved?.list || seed()).map(h => ({ ...h, show: normShow(h.show) })),
+  known: !!saved, list: first.filter(h => !foreign(h)), other: first.filter(foreign),
   log: saved?.log || {}, // 'YYYY-MM-DD|id' → number (1 for a done toggle)
   pins: saved?.pins || {}, // 'YYYY-MM-DD' → [ids] picked in the wizard for that day
   contacts: saved?.contacts || {}, // birthday person key → { name, phone } (set or fixed by hand)
@@ -91,7 +94,7 @@ export const sorted = () => [...H.list].sort((a, b) => (a.order ?? 0) - (b.order
 function persist({ remote = true } = {}) {
   if (state.mode !== 'live' || !H.known) return emit(); // sample marks, or a starter list that never met the sheet, must not look newer than the real habits
   H.updated = Date.now();
-  store.set('habits', { list: H.list, log: H.log, pins: H.pins, contacts: H.contacts, groups: H.groups, updated: H.updated });
+  store.set('habits', { list: whole(), log: H.log, pins: H.pins, contacts: H.contacts, groups: H.groups, updated: H.updated });
   emit();
   if (remote) queueWrite();
 }
@@ -111,6 +114,15 @@ export function lastDone(h, ref = new Date()) {
   return best ? fromYmd(best) : null;
 }
 const lastDoneBefore = (h, d) => lastDone(h, addDays(d, -1));
+
+// a ritual that recharges: marked, it empties, and fills up again over its period
+export const CYCLES = { week: 'שבוע', '2weeks': 'שבועיים', month: 'חודש', '2months': 'חודשיים', '3months': '3 חודשים', '6months': 'חצי שנה', year: 'שנה' };
+// last: the mark before today (or null), from: the day it was set up. Never marked is ready at once.
+export function charge(period, last, from, d) {
+  const base = last || from; if (!base) return { f: 1, left: 0 };
+  const due = addPeriod(base, period), left = daysBetween(d, due);
+  return { f: last ? Math.max(0, Math.min(1, 1 - left / Math.max(1, daysBetween(base, due)))) : 1, left: last ? left : Math.min(0, left) };
+}
 
 // calendar-aligned window that contains `d`
 export function periodWindow(period, d) {
@@ -363,8 +375,8 @@ export function toRows() {
   const showParam = s => (s.type === 'fixed' ? `${(s.days || []).join(',')}|${s.every || 'week'}${s.anchor ? `@${s.anchor}` : ''}` : s.type === 'monthday' ? String(s.day || 1) : s.n || '');
   const showType = s => (s.type || 'daily') + (s.emoji ? '+emoji' : '');
   return {
-    [TABS[0]]: [COLS, ...sorted().map(h => [h.id, h.name, h.emoji, h.kind + (h.kind === 'count' && h.sign === 'neg' ? ':neg' : ''), h.times ?? '', h.period ?? '', h.group || '', showType(h.show || {}), showParam(h.show || {}), h.remind || '', h.remindEv || '', h.order ?? 0, h.notify ? JSON.stringify(h.notify) : ''])],
-    [TABS[1]]: [['תאריך', 'id', 'הרגל', 'כמות'], ...Object.entries(H.log).sort().map(([k, v]) => { const [d, id] = k.split('|'); return [d, id, habitById(id)?.name || '', v]; })],
+    [TABS[0]]: [COLS, ...whole().map(h => [h.id, h.name, h.emoji, h.kind + (h.kind === 'count' && h.sign === 'neg' ? ':neg' : ''), h.times ?? '', h.period ?? '', h.group || '', showType(h.show || {}), showParam(h.show || {}), h.remind || '', h.remindEv || '', h.order ?? 0, h.notify ? JSON.stringify(h.notify) : ''])],
+    [TABS[1]]: [['תאריך', 'id', 'הרגל', 'כמות'], ...Object.entries(H.log).sort().map(([k, v]) => { const [d, id] = k.split('|'); return [d, id, whole().find(h => h.id === id)?.name || '', v]; })],
     [TABS[2]]: [['תאריך', 'id'], ...Object.entries(H.pins).flatMap(([d, ids]) => ids.map(id => [d, id]))],
     [TABS[4]]: [['מפתח', 'שם', 'טלפון'], ...Object.entries(H.contacts).map(([k, c]) => [k, c.name || '', c.phone || ''])],
     [TABS[3]]: [['עודכן', 'הערה'], [new Date(H.updated).toISOString(), 'הגיליון מתעדכן מהאפליקציה. אפשר לקרוא כאן, עדיף לערוך באפליקציה.'], ...Object.entries(H.groups).map(([g, e]) => [`קבוצה:${g}`, e])],
@@ -439,25 +451,17 @@ export async function loadHabits() {
     try { remote = fromRows(await a.readSheet(H.sheet.id, TABS)); }
     catch (e) { if (/404|not found|Requested entity/i.test(e.message)) { store.del('habitSheet'); H.sheet = null; return loadHabits(); } throw e; }
     if (remote && remote.updated >= H.updated) {
-      Object.assign(H, { list: remote.list, log: remote.log, pins: remote.pins, contacts: { ...H.contacts, ...remote.contacts }, groups: { ...H.groups, ...remote.groups }, updated: remote.updated });
-      store.set('habits', { list: H.list, log: H.log, pins: H.pins, contacts: H.contacts, groups: H.groups, updated: H.updated });
+      Object.assign(H, { list: remote.list.filter(h => !foreign(h)), other: remote.list.filter(foreign), log: remote.log, pins: remote.pins, contacts: { ...H.contacts, ...remote.contacts }, groups: { ...H.groups, ...remote.groups }, updated: remote.updated });
+      store.set('habits', { list: whole(), log: H.log, pins: H.pins, contacts: H.contacts, groups: H.groups, updated: H.updated });
       H.sync = 'ok'; H.known = true;
     } else {
       await writeNow(); H.known = H.sync === 'ok'; // empty sheet, or this device has newer changes
     }
   } catch (e) { classify(e); }
   if (!H.known) return emit(); // nothing real loaded yet: no migrations on the starter list
-  migrateSigns();
   migrateNotify();
   emit();
   loadEmojiEvents();
-}
-// once: an older counter without a sign counts slips, not wins
-function migrateSigns() {
-  if (store.get('signsV')) return;
-  const w = H.list.find(h => h.kind === 'count' && /וויד|ויד|גראס|weed/i.test(h.name));
-  store.set('signsV', 1);
-  if (w && !w.sign) { w.sign = 'neg'; persist(); }
 }
 export async function loadEmojiEvents() {
   if (!H.list.some(h => normShow(h.show).emoji)) return;

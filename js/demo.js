@@ -74,6 +74,7 @@ export const demo = {
     const ids = new Set(cs.map(c => c.id));
     return events.filter(e => ids.has(e.calId) && e.end > from && e.start < to).map(e => ({ ...e }));
   },
+  async helpers(cal, from) { return events.filter(e => e.taskRef && e.end > from).map(e => ({ ...e })); },
   async setReminders(ev, list) {
     const e = events.find(x => x.id === ev.id); if (!e) return;
     if (list === 'default') { e.reminders = cals.find(c => c.id === e.calId).defaultReminders.map(r => r.minutes); e.reminderIsDefault = true; }

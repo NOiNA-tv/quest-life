@@ -91,6 +91,12 @@ export const google = {
     return lists.flat();
   },
 
+  // reminders of tasks, however far ahead
+  async helpers(cal, from) {
+    const r = await g(`${CAL}/calendars/${encodeURIComponent(cal.id)}/events?${qs({ timeMin: from.toISOString(), privateExtendedProperty: 'ql=task', singleEvents: 'true', maxResults: 250 })}`);
+    return (r.items || []).filter(e => e.status !== 'cancelled').map(e => normEvent(e, cal));
+  },
+
   // list: array of minutes (max 5) or 'default'
   async setReminders(ev, list) {
     const body = { reminders: list === 'default' ? { useDefault: true } : { useDefault: false, overrides: list.slice(0, 5).map(minutes => ({ method: 'popup', minutes })) } };
@@ -121,7 +127,7 @@ export const google = {
       body.reminders = { useDefault: false, overrides: list.map(minutes => ({ method: 'popup', minutes })) };
     }
     if (snoozeFor) { body.extendedProperties = { private: { mdSnooze: snoozeFor } }; body.transparency = 'transparent'; }
-    if (taskRef) { body.extendedProperties = { private: { mdTask: taskRef } }; body.transparency = 'transparent'; }
+    if (taskRef) { body.extendedProperties = { private: { mdTask: taskRef, ql: 'task' } }; body.transparency = 'transparent'; }
     if (habitRef) { body.extendedProperties = { private: { mdHabit: habitRef } }; body.transparency = 'transparent'; }
     if (rrule) body.recurrence = [`RRULE:${rrule}`];
     return g(`${CAL}/calendars/${encodeURIComponent(calId)}/events`, { method: 'POST', body: JSON.stringify(body) });

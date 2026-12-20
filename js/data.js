@@ -114,11 +114,13 @@ export function refresh() {
       if (profile?.email && a.live) store.set('email', profile.email);
       const from = addDays(state.day, -1), to = addDays(state.day, 9);
       if (false) a.labels().then(l => { state.labels = l; emit(); }).catch(e => console.warn('labels', e));
-      const [events, tasks, emails] = await Promise.all([
+      const main = cals.find(c => c.primary), [events, tasks, emails, far] = await Promise.all([
         a.events(visibleCals(), from, to),
         questList() ? a.tasks([questList()]) : [],
         [], // no mail in this app
+        main ? a.helpers(main, from).catch(e => { if (e instanceof AuthError) throw e; console.warn('reminders', e); return []; }) : [],
       ]);
+      { const got = new Set(events.map(e => e.id)); events.push(...far.filter(e => !got.has(e.id))); }
       state.events = events; state.tasks = tasks; state.emails = emails; state.range = { from, to };
       cleanupSnoozes(a);
       state.loading = false; state.lastSync = new Date();
@@ -252,7 +254,7 @@ export function updateTask(id, fields) {
 
 // ---------- task reminders (a time of day for a task) ----------
 // Google Tasks keeps dates only, so the time lives on a tiny silent helper event in the main calendar,
-// tagged with the task's id. The app hides it, shows the time on the task, and rings through its own notifications.
+// tagged with the task's id. The app hides it and shows the time on the task; Google Calendar rings at that minute.
 export function reminderOf(taskId) {
   const ev = state.events.find(e => e.taskRef === taskId);
   return ev ? { ev, time: ev.start } : null;
@@ -269,15 +271,15 @@ export async function setTaskReminder(taskId, date, { quiet = true } = {}) {
   }
   const end = new Date(date.getTime() + 5 * 60000);
   if (cur) {
-    cur.start = date; cur.end = end; emit();
-    if (!String(cur.id).startsWith('tmp-')) api().moveEvent(cur, { start: date, end }).catch(fail);
+    cur.start = date; cur.end = end; const mute = !cur.reminders?.length; cur.reminders = [0]; emit();
+    if (!String(cur.id).startsWith('tmp-')) api().moveEvent(cur, { start: date, end }).then(() => mute && api().setReminders(cur, [0])).catch(fail);
     return;
   }
   const calId = state.cals.find(c => c.primary)?.id;
-  const tmp = { id: 'tmp-' + uid(), calId, taskRef: taskId, title: `⏰ ${t?.title || ''}`, start: date, end, allDay: false, reminders: [], reminder: null, attachments: [], guests: [] };
+  const tmp = { id: 'tmp-' + uid(), calId, taskRef: taskId, title: `⏰ ${t?.title || ''}`, start: date, end, allDay: false, reminders: [0], reminder: 0, attachments: [], guests: [] };
   state.events.push(tmp); emit();
   try {
-    const created = await api().createEvent({ calId, title: tmp.title, start: date, end, allDay: false, location: '', description: 'השעה של משימה מ״מה איתי היום?״. ההתראה מגיעה מהאפליקציה.', reminder: [], taskRef: taskId });
+    const created = await api().createEvent({ calId, title: tmp.title, start: date, end, allDay: false, location: '', description: 'תזכורת למשימה מ־Quest Life.', reminder: [0], taskRef: taskId });
     if (created?.id) tmp.id = created.id;
   } catch (e) { fail(e); }
   if (!quiet) toast(`תזכורת ב־${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`);

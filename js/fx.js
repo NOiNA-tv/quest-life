@@ -90,8 +90,17 @@ export function orb(c, t) {
   [[3, 5, 0], [30, 3, 1.3], [31, 22, 2.4], [2, 20, 3.1]].forEach(([i, j, p]) => { const f = Math.floor(((t * .6 + p) % 3) * 6); if (f < 3) { put(i, j, [255, 251, 224]); if (f === 1) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => put(i + a, j + b, [255, 216, 77])); } }); x.putImageData(im, 0, 0);
 }
 
+/* ---------- the heat behind an urgent quest, coming in from the reward's side ---------- */
+const HEAT = ['#2a0f3d', '#5b3fc4', '#ff7ad9', '#f28b38', '#ffc93a'].map(QL.RGB);
+export function heat(c, t, cool) {
+  const w = Math.round(c.clientWidth / 2), h = Math.round(c.clientHeight / 2); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } if (still) t = 1;
+  const x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, gl = still ? -99 : (t % 3.5) * 130 - 30;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const n = N[j & 31][i & 31], v = 1.12 - i / w * 1.75 + Math.sin(j * .21 + t * 3.2) * .1 + Math.sin(i * .11 - t * 4 + j * .16) * .13 + (j / h - .5) * .2 + (n - .5) * .34; let p = HEAT[v > .88 ? 4 : v > .62 ? 3 : v > .36 ? 2 : v > .14 ? 1 : 0]; if (cool && v > .14) p = v > .6 ? [60, 196, 220] : [91, 141, 239]; if (Math.abs(i + j * .7 - gl) < 4 && n > .45) p = [255, 251, 224]; if (j < 1 || j > h - 2) p = cool ? [60, 196, 220] : HEAT[4]; const k = (j * w + i) * 4; d[k] = p[0]; d[k + 1] = p[1]; d[k + 2] = p[2]; d[k + 3] = 255; }
+  x.putImageData(im, 0, 0);
+}
+
 /* ---------- pixel shapes for CSS ---------- */
 const url = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = f(i, j, N[j & 31][i & 31]); if (s) { x.fillStyle = s; x.fillRect(i * 2, j * 2, 2, 2); } } return `url(${c.toDataURL()})`; };
 export const dots = (col, v) => url(32, 32, (x, y, n) => n < v && col);
 const pill = h => { const r = h / 2, L = []; for (let y = 0; y < h; y += 2) { const i = Math.round((r - Math.sqrt(Math.max(0, r * r - (r - y - 1) ** 2))) / 2) * 2; L.push([i, y], [i, y + 2]); } return `polygon(${[...L.map(([x, y]) => `${x}px ${y}px`), ...L.reverse().map(([x, y]) => `calc(100% - ${x}px) ${y}px`)].join(',')})`; }; // a pill cut in 2px steps
-const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--mist', url(32, 32, (x, y, n) => (n < .18 ? '#5b3fc4' : n > .9 ? '#a1418f' : 0))); css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
+const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--fill', url(32, 80, (x, y, n) => n < Math.min(.62, (y + 1) / 14) && '#000')); css.setProperty('--mist', url(32, 32, (x, y, n) => (n < .18 ? '#5b3fc4' : n > .9 ? '#a1418f' : 0))); css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
