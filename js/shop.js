@@ -70,7 +70,7 @@ ${isS && left <= 0 ? `<h3>על איזה טקס לשמור?</h3><div class="ward"
 const drawer = (root, ctx, w) => { // what moves on the page; small scenes take turns, so a phone has time for them
   const cs = [...root.querySelectorAll('[data-c]')].map(c => [c, ...c.dataset.c.split(':')]), pile = new QL.Pile(document.createElement('canvas'), .65); let last = -1, n = 0;
   cs.forEach(([c, k, v]) => { if (k === 'pile') { pile.cv = c; c.width = 112; c.height = 66; pile.set(Math.max(0, w), 0, true); c.onclick = () => boing(pile); } if (k === 'e') QL.emoji(c, v); if (k === 'coin') c.width = c.height = 55; });
-  return (t, sky) => { if (t - last < 1 / 12) return; last = t; n++; cs.forEach(([c, k, v], i) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; if (k === 'pile') pile.draw(t); if (k === 'shield') QL.badge(c, { frame: 'shield', sym: 'star', ramp: 'cyan' }, t);
+  return (t, sky) => { if (pile.hopping(t)) pile.draw(t); if (t - last < 1 / 12) return; last = t; n++; cs.forEach(([c, k, v], i) => { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; if (k === 'pile') pile.draw(t); if (k === 'shield') QL.badge(c, { frame: 'shield', sym: 'star', ramp: 'cyan' }, t);
     if (k === 'coin') { const g = c.getContext('2d'); g.clearRect(0, 0, 55, 55); QL.blit(g, coinSheet(v), still ? 0 : t * .55 + i * .2, 27.5, 27.5, 55); }
     if ((k === 'scheme' || k === 'sky') && (n % 3 === i % 3 || n < 2)) QL.drawScene(c, ctx.view(k, v), sky, { cssW: c.clientWidth, cssH: c.clientHeight, ground: .84, calmTo: 0 }); }); };
 };

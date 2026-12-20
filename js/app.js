@@ -243,7 +243,7 @@ $('#pane').onclick = e => {
 const clock = (d, t) => { const [h, m] = t.split(':'), x = fromYmd(d); x.setHours(h, m); return x; };
 async function retime(t) { if (!await can()) return; const r = reminderOf(t.id); if (!r) return; const v = await pickTime(hm(r.time)); if (v === undefined) return; if (v === null) return setTaskReminder(t.id, null); let at = clock(ymd(r.time), v); if (at < new Date()) { at = clock(ymd(new Date()), v); if (at < new Date()) at = addDays(at, 1); } setTaskReminder(t.id, at); }
 $('#note').onclick = e => { if (e.target.closest('[data-login]')) connect(); else if (e.target.closest('[data-retry]')) load(); };
-let hopT = 0; $('#today').onclick = () => { if (!pile.amount || still) return daySheet(key()); boing(pile); clearTimeout(hopT); hopT = setTimeout(() => { if (!dlg.open) daySheet(key()); }, 420); }; $('#bank').onclick = () => stats(); $('#set').onclick = () => settings();
+let hopT = 0; $('#today').onclick = () => { if (!pile.amount || still) return daySheet(key()); boing(pile); clearTimeout(hopT); hopT = setTimeout(() => { if (!dlg.open) daySheet(key()); }, 230); }; $('#bank').onclick = () => stats(); $('#set').onclick = () => settings();
 const connect = () => (/^(localhost|127\.)/.test(location.hostname) ? plain('החיבור לגוגל יעבוד כשהאפליקציה תעלה לכתובת שלה') : auth.login({ silent: false }));
 
 /* ---------- sheets ---------- */

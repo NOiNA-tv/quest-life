@@ -222,8 +222,9 @@ const ORDER = [...LAY].sort((a, b) => a.z - b.z || a.k - b.k);
 QL.flat = gold => [0, 1, 2].map(v => { const cv = document.createElement('canvas'); cv.width = 9; cv.height = 4; const g = cv.getContext('2d'), r = (x, y, w, c) => { g.fillStyle = c; g.fillRect(x, y, w, 1); }, G = v === 0, A = (RAMPS[FACE_RAMP[QL.kind]] || CR).map(a => `rgb(${a})`);
   r(2, 0, 5, G ? '#ffe68a' : A[4]); r(0, 1, 9, G ? '#ffc93a' : A[3]); r(2, 1, 3, v === 1 ? '#ffe68a' : A[5]); r(0, 2, 9, G ? '#d99a1f' : A[2]); for (let x = 1; x < 9; x += 2) r(x, 2, 1, G ? '#a86a12' : A[1]); r(1, 3, 7, G ? '#5a3a08' : A[0]); return cv; });
 QL.Pile = class {
-  constructor(cv, gold = .6) { this.cv = cv; cv.width = PW; cv.height = PH; this.n = 0; this.amount = 0; this.born = []; this.gone = []; this.gold = gold; this.sp = QL.flat(); this.hop = this.glint = -9; this.next = 0; this.kick = 1; }
-  jump(t) { this.hop = t; this.kick = 1.5; } // a tap
+  constructor(cv, gold = .6) { this.cv = cv; cv.width = PW; cv.height = PH; this.n = 0; this.amount = 0; this.born = []; this.gone = []; this.gold = gold; this.sp = QL.flat(); this.hop = this.glint = -9; this.next = 0; this.kick = 1; this.tap = -9; }
+  jump(t) { this.hop = t; this.kick = 1.5; this.tap = t; } // a tap: quicker than the hops the heap makes by itself
+  hopping(t) { return t - this.tap < .5; }
   set(amount, t, now = false) { const n = QL.coinsFor(amount), up = QL.stageOf(amount) > QL.stageOf(this.amount); this.amount = amount; for (let i = this.n; i < n; i++) this.born[i] = now ? -9 : t + (i - this.n) * Math.min(.03, 2.2 / (n - this.n)); if (n < this.n) for (let i = n; i < this.n; i++) this.gone.push([i, t + (this.n - i) * .004]); this.n = n; if (up && !now) { this.hop = t + .5; this.kick = 1; } if (up) this.next = t + 3; return up; }
   draw(t) {
     const g = this.cv.getContext('2d'), k = QL.stageOf(this.amount); g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
@@ -231,7 +232,7 @@ QL.Pile = class {
     if (k > 5 && t > this.next) { this.glint = t; if (k === 7) { this.hop = t; this.kick = 1; } this.next = t + 11; } // one clock: the sum glints from 750, the legendary heap also jumps
     for (const c of ORDER) { if (c.i >= this.n) continue; const q = (t - (this.born[c.i] ?? -9)) / .42; if (q <= 0) continue;
       let y = c.Y; if (q < 1) y = q < .62 ? lerp(-6, c.Y, (q / .62) ** 2) : c.Y - Math.sin((q - .62) / .38 * Math.PI) * 4;
-      const p = (t - this.hop - Math.abs(c.X - PW / 2) * .006) / .5; if (p > 0 && p < 1) y -= Math.sin(p * Math.PI) * (2 + c.k * .75) * this.kick; else if (p >= 1 && p < 1.5) y -= Math.sin((p - 1) * 2 * Math.PI) * (c.k * .18);
+      const quick = this.tap === this.hop, p = (t - this.hop - Math.abs(c.X - PW / 2) * (quick ? .0015 : .006)) / (quick ? .24 : .5); if (p > 0 && p < 1) y -= Math.sin(p * Math.PI) * (2 + c.k * .75) * this.kick; else if (p >= 1 && p < 1.5) y -= Math.sin((p - 1) * 2 * Math.PI) * (c.k * .18);
       g.drawImage(this.sp[c.v < this.gold * .42 ? 0 : c.v < .75 ? 1 : 2], Math.round(c.X - 4), Math.round(y - 1)); }
     this.gone = this.gone.filter(([i, s]) => { const q = clamp((t - s) / .45); if (q >= 1) return false; const c = LAY[i]; if ((c.i + (q * 8 | 0)) % 8 > q * 8) g.drawImage(this.sp[2], Math.round(c.X - 4 + q * (c.v - .5) * 50), Math.round(c.Y - Math.sin(q * 3) * 14)); return true; });
     const many = [0, 0, 1, 2, 4, 7, 12, 22][k]; for (let i = 0; i < many; i++) { const z = t * (.55 + i % 3 * .12) + i * .37, f = z % 1, c = LAY[Math.floor(Math.abs(Math.sin((i + 1) * 91.7 + Math.floor(z) * 13.1)) * this.n)]; if (!c || f > .55) continue; const s = [0, 1, 2, k > 5 && i % 4 === 0 ? 3 : 1, 0][f * 9 | 0] || 0, up = k === 7 && i % 2 ? (f * 16 | 0) : 0; g.fillStyle = i % 3 ? '#fff' : '#ffe68a'; g.fillRect(c.X - s, c.Y - 1 - up, 2 * s + 1, 1); g.fillRect(c.X, c.Y - 1 - up - s, 1, 2 * s + 1); }

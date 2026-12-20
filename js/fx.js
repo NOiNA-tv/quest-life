@@ -24,7 +24,7 @@ const SND = {
   pour() { for (let i = 0; i < 22; i++) setTimeout(() => audio() && SND.clink(), i * 62 + Math.random() * 40); },
   stage() { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, i * .09, i > 6 ? 1.2 : .2, .14); tone(f / 2, i * .09, .2, .08, 'triangle'); }); },
   undo() { [440, 349, 262].forEach((f, i) => tone(f, i * .1, .2, .12)); },
-  hop() { tone(220, 0, .12, .12, 'square', 1.5); for (let i = 0; i < 7; i++) setTimeout(() => audio() && SND.clink(), 60 + i * 55 + Math.random() * 30); },
+  hop() { tone(220, 0, .12, .12, 'square', 1.5); for (let i = 0; i < 7; i++) setTimeout(() => audio() && SND.clink(), 30 + i * 28 + Math.random() * 15); },
   tab() { tone(330, 0, .05, .06); tone(495, .05, .07, .06); },
   sand() { for (let i = 0; i < 16; i++) tone(2600 + Math.random() * 2600, i * .045 + Math.random() * .03, .035, .022, 'triangle'); },
 };
