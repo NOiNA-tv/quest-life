@@ -1,0 +1,41 @@
+// What things are worth. Pure rules, no storage and no screen.
+import { startOfDay, ymd, addDays, fromYmd } from './util.js';
+import { suggestEmojis } from './emoji.js';
+
+export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, dig: 10, digEnd: 250 };
+export const ECO_TEXT = {
+  easy: 'קווסט קל', base: 'קווסט רגיל', hard: 'קווסט קשה', evHalf: 'אירוע: לכל חצי שעה נוספת', evMax: 'אירוע: תקרה',
+  month: 'שוב באותו חודש, %', week: 'שוב באותו שבוע, %', day: 'גם אתמול, %', rep: 'כל חזרה באותו יום, %', repMax: 'תקרת בונוס חזרות, %', dig: 'פריט בתלקיט', digEnd: 'סיום תלקיט',
+};
+
+// a new day starts at 03:00, so a late night still belongs to the day before
+export const gday = (now = new Date()) => startOfDay(new Date(now.getTime() - 3 * 36e5));
+
+// how close the previous mark was: yesterday, this week (from Sunday), this month
+export function tier(last, d) {
+  if (!last) return 'none';
+  if (ymd(last) === ymd(addDays(d, -1))) return 'day';
+  if (last >= addDays(d, -d.getDay())) return 'week';
+  return last.getMonth() === d.getMonth() && last.getFullYear() === d.getFullYear() ? 'month' : 'none';
+}
+export const habitCoins = (eco, t, n) => Math.round(eco.base * (1 + (t === 'none' ? 0 : eco[t]) / 100 + Math.min(eco.repMax, eco.rep * (n - 1)) / 100));
+export const eventCoins = (eco, ev) => Math.min(eco.evMax, eco.base + eco.evHalf * Math.max(0, Math.round((ev.end - ev.start) / 18e5) - 1));
+export const lastMark = (log, id, before) => {
+  const b = ymd(before); let best = null;
+  for (const k in log) if (log[k] && k.endsWith('|' + id)) { const d = k.slice(0, 10); if (d < b && (!best || d > best)) best = d; }
+  return best && fromYmd(best);
+};
+
+// a first guess at how hard a task is, from its name; the person can always change it
+const HARD = /דרכון|ביטוח|משכנתא|מס הכנסה|ביטוח לאומי|מע["״]?מ|דו["״]?ח|להגיש|הגשה|חוזה|פורטפוליו|מצגת|הצעת מחיר|לכתוב|לתקן|להרכיב|לצבוע|רשיון|רישיון|בנק|עורך דין|רואה חשבון|רופא|טסט|לעצב|לבנות|להכין שיעור|לארגן|לסיים/;
+const EASY = /לשלוח|להתקשר|לחזור ל|לקנות|להשקות|לזרוק|להחזיר|לשאול|לאשר|להדפיס|לאסוף|להזמין|לענות|הודעה|וואטסאפ|לשלם|להטעין/;
+export const guess = title => (HARD.test(title) ? 'hard' : EASY.test(title) ? 'easy' : 'base');
+
+// "🎬 סרט" → its own emoji and the rest; otherwise a fitting one
+const LEAD = /^\s*(\p{Extended_Pictographic}(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Extended_Pictographic})*)\s*/u;
+export function split(title, fallback) {
+  const m = String(title).match(LEAD);
+  if (m) return { e: m[1], n: title.slice(m[0].length) || title, own: true };
+  const s = suggestEmojis(title, 1)[0];
+  return { e: s === '✅' ? fallback : s, n: title, own: false };
+}

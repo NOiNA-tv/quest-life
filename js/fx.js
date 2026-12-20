@@ -1,0 +1,86 @@
+// Everything that moves or sounds: chip sounds, flying coins, the tab bar and the wipe between tabs.
+/* global QL */
+export const $ = s => document.querySelector(s), still = matchMedia('(prefers-reduced-motion: reduce)').matches, cap = (v, a, b) => Math.min(b, Math.max(a, v));
+const T0 = performance.now(); export const now = () => (performance.now() - T0) / 1000;
+export const COL = ['#3cc4dc', '#ff7ad9', '#ffc93a', '#a98bff'], SRC = ['Journey', 'Rituals', 'Bounties', 'תלקיט'], JOY = .7;
+const N = QL.TH.blue;
+
+/* ---------- sound ---------- */
+let ac, bus, vol; export const sound = { v: .5 };
+const audio = () => {
+  if (!sound.v) return false;
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false; ac = new C(); vol = ac.createGain(); bus = ac.createGain(); const cp = ac.createDynamicsCompressor(), d = ac.createDelay(), f = ac.createGain(); d.delayTime.value = .16; f.gain.value = .28; bus.connect(vol); bus.connect(d); d.connect(f); f.connect(d); f.connect(vol); vol.connect(cp).connect(ac.destination); }
+  if (ac.state === 'suspended') ac.resume(); vol.gain.value = sound.v * 1.5; return true;
+};
+const tone = (f, d = 0, len = .22, v = .16, type = 'square', to = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d; o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.setValueAtTime(f * to, t + .06); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0006, t + len); o.connect(g).connect(bus); o.start(t); o.stop(t + len + .02); };
+const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36];
+const SND = {
+  done() { for (let i = 0; i < 5; i++) tone(660 + i * 110, i * .08, .24, .15, 'square', 1.335); [1468, 1100, 1468, 1762, 2200].forEach((f, i) => tone(f, .44 + i * .1, i === 4 ? .9 : .26, .13)); tone(550, .84, .9, .09, 'triangle'); },
+  land() { const f = 1900 + Math.random() * 900; tone(f, 0, .09, .07, 'triangle'); tone(f * 1.51, .015, .07, .04, 'sine'); },
+  collect(i = 0) { tone(520 * 2 ** (PENTA[i % 16] / 12), 0, .13, .1, 'square', 1.5); },
+  clink() { const k = .9 + Math.random() * .3; [2093, 3181, 4835].forEach((f, i) => tone(f * k, i * .006, .16 - i * .03, .09 - i * .02, i ? 'sine' : 'triangle')); },
+  pour() { for (let i = 0; i < 22; i++) setTimeout(() => audio() && SND.clink(), i * 62 + Math.random() * 40); },
+  stage() { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { tone(f, i * .09, i > 6 ? 1.2 : .2, .14); tone(f / 2, i * .09, .2, .08, 'triangle'); }); },
+  undo() { [440, 349, 262].forEach((f, i) => tone(f, i * .1, .2, .12)); },
+  tab() { tone(330, 0, .05, .06); tone(495, .05, .07, .06); },
+  sand() { for (let i = 0; i < 16; i++) tone(2600 + Math.random() * 2600, i * .045 + Math.random() * .03, .035, .022, 'triangle'); },
+};
+export const play = (k, ...a) => navigator.userActivation?.hasBeenActive !== false && audio() && SND[k](...a);
+
+/* ---------- coins that fly from a quest to the pile ---------- */
+const coin = QL.sheet(11, { gold: .65, tex: .4 }), big = QL.sheet(27, { gold: .65, tex: .4 }), cv = $('#fx'), g = cv.getContext('2d');
+let parts = [], pops = [], lastClink = 0;
+export const spinCoin = (c, turn, size) => { const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); QL.blit(x, size > 40 ? big : coin, turn, c.width / 2, c.height / 2, size); };
+export const flying = () => parts.reduce((a, p) => a + p.share, 0);
+export const ground = id => { parts = parts.filter(p => p.id !== id); };
+export function burst(id, n, el, delay = 0) {
+  play('done'); const a = el.getBoundingClientRect(), w = innerWidth, ox = cap(a.left + a.width / 2, 20, w - 20), oy = cap(a.top + a.height / 2, 60, innerHeight - 30), k = Math.round(cap(n / 4, 8, 30));
+  if (still) return; pops.push({ x: ox, y: oy - 20, t: -delay, s: '+' + n });
+  for (let i = 0; i < k; i++) { const share = Math.floor(n * (i + 1) / k) - Math.floor(n * i / k), gx = 18 + Math.random() * (w - 36);
+    parts.push({ id, share, i, x: ox, y: oy, vx: (gx - ox) / (1.15 * JOY), vy: -330 - Math.random() * 260, gy: cap(oy - 150 + Math.random() * 260, 200, innerHeight - 24), t: -delay - i * .022 * JOY, s: Math.random(), w: .8 + Math.random() * .9, go: (1.75 + i * Math.min(.085, 1.5 / k)) * JOY }); }
+}
+let wiped = false;
+export function drawFx(dt, onLand) {
+  const T = now(), open = (T - W.seen) / OPEN, wiping = W.hid || open < 1; if (!parts.length && !pops.length && !wiping) { if (wiped) { g.clearRect(0, 0, cv.width, cv.height); wiped = false; } return; } wiped = true;
+  const w = innerWidth, h = innerHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.direction = 'ltr'; g.clearRect(0, 0, w, h); if (wiping) drawWipe(T, open);
+  const b = $('#pile').getBoundingClientRect(), tx = b.left + b.width / 2, ty = b.top + b.height * .62, TR = ['#ff7ad9', '#3cc4dc'];
+  parts = parts.filter(p => {
+    p.t += dt; if (p.t < 0) return true; let turn = p.t * 1.9 * p.w + p.s;
+    if (p.t < p.go) { // thrown, bounces, keeps spinning where it landed
+      if (!p.rest) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 980 * dt; if (p.x < 12 || p.x > w - 12) { p.vx *= -1; p.x = cap(p.x, 12, w - 12); } if (p.vy > 0 && p.y > p.gy) { p.y = p.gy; p.vy *= -.46; p.vx *= .55; if (!p.hit) { p.hit = 1; if (T - lastClink > .035) { lastClink = T; play('land'); } } if (Math.abs(p.vy) < 60) p.rest = 1; } }
+      if (p.hit) { g.fillStyle = 'rgba(6,20,50,.4)'; for (let x = -9; x < 10; x += 4) g.fillRect(Math.round(p.x + x), Math.round(p.gy + 13), 2, 2); } p.sx = p.x; p.sy = p.y;
+    } else { // a small wind-up, then the pull, with a pixel trail
+      const q = (p.t - p.go) / (.8 * JOY); if (q >= 1) { play('collect', p.i); if (T - lastClink > .05) { lastClink = T; play('clink'); } return false; }
+      const k = q < .22 ? -Math.sin(q / .22 * 1.57) * .07 : -.07 + 1.07 * ((q - .22) / .78) ** 2.4, cx = (p.sx + tx) / 2 + (p.i % 2 ? 70 : -70), m = (a, c, z) => (1 - k) ** 2 * a + 2 * (1 - k) * k * c + k * k * z, X = m(p.sx, cx, tx), Y = m(p.sy, Math.min(p.sy, ty) - 10, ty);
+      if (q > .3) for (let i = 1; i < 5; i++) { g.fillStyle = TR[i & 1]; const z = i < 3 ? 4 : 2; g.fillRect(Math.round((X - (X - p.x) * i * 1.2) / 2) * 2, Math.round((Y - (Y - p.y) * i * 1.2) / 2) * 2, z, z); } p.x = X; p.y = Y; turn *= 1.5;
+    } QL.blit(g, coin, turn, p.x, p.y, 23); return true; });
+  onLand();
+  pops = pops.filter(p => { p.t += dt; if (p.t < 0) return true; if (p.t > 1.5 * JOY) return false; const s = Math.floor(p.t * 14) / 14, y = p.y - 70 * Math.min(1, s * 2.2) - (s > .5 ? (s - .5) * 14 : 0); if (p.t > 1.2 * JOY && Math.floor(p.t * 16) % 2) return true; g.font = "64px 'Jersey 10'"; g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'miter'; g.strokeStyle = '#1c0f3d'; const x = cap(p.x, 60, w - 60); g.strokeText(p.s, x, y); g.fillStyle = Math.floor(s * 12) % 3 ? '#ffd84d' : '#ffffff'; g.fillText(p.s, x, y); return true; });
+}
+
+/* ---------- between tabs: blue-noise pixels come in from the new tab's side ---------- */
+const COVER = .17, OPEN = .22, MOVE = .2, INK = [[255, 122, 217], [60, 196, 220], [91, 63, 196], [42, 26, 102]], wc = document.createElement('canvas');
+export const W = { hid: 0, seen: -9, at: -9, dir: 1 }; let swap;
+export function wipe(dir, change) { W.dir = dir; W.at = now(); play('tab'); if (still) return change(); W.hid = 1; clearTimeout(swap); swap = setTimeout(() => { change(); W.hid = 0; W.seen = now(); }, COVER * 1000); }
+function drawWipe(T, open) {
+  const r = $('#pane').getBoundingClientRect(), top = Math.max(0, r.top), w = Math.ceil(r.width / 2), h = Math.ceil((Math.min(innerHeight, r.bottom) - top) / 2), e = .42, k = (W.hid ? cap((T - W.at) / COVER, 0, 1) : open) * (1 + e); if (h <= 0) return; if (wc.width !== w || wc.height !== h) { wc.width = w; wc.height = h; }
+  const c = wc.getContext('2d'), im = c.createImageData(w, h), d = im.data;
+  for (let x = 0; x < w; x++) { const u = W.dir > 0 ? x / w : 1 - x / w, v = W.hid ? (k - u) / e : 1 - (k - u) / e; if (v <= 0) continue; for (let y = 0; y < h; y++) { const n = N[y & 31][x & 31]; if (v <= n) continue; const s = v + (N[(y + 13) & 31][(x + 7) & 31] - .5) * .34, z = INK[s < .5 ? 0 : s < .78 ? 1 : s < 1.08 ? 2 : 3], i = (y * w + x) * 4; d[i] = z[0]; d[i + 1] = z[1]; d[i + 2] = z[2]; d[i + 3] = 255; } }
+  c.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(wc, r.left, top, w * 2, h * 2);
+}
+let ind = null, from = 0; export const tabFrom = () => { from = ind; };
+export function drawBar(c, tab, t) { // the marker, on the scene's own grid
+  const w = Math.round(c.clientWidth / 2), h = Math.round(c.clientHeight / 2); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const x = c.getContext('2d'), cw = w / 3, to = 2 - tab; if (ind == null) ind = from = to; const q = still ? 1 : cap((t - W.at) / MOVE, 0, 1), z = q - 1; ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
+  const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = [[60, 196, 220], [91, 141, 239], [166, 243, 228], [255, 122, 217], [91, 63, 196]];
+  for (let y = y0; y < y1; y++) for (let i = Math.max(0, Math.floor(a)); i < Math.min(w, b); i++) { const n = N[y & 31][i & 31]; let k = -1;
+    if (i >= x0 && i < x1) { if (Math.min(i - x0, x1 - 1 - i) + Math.min(y - y0, y1 - 1 - y) < 3) continue; const v = (y - y0) / (y1 - y0), s = Math.abs(i - x0 + y * .6 - gl); k = s < 5 && n > s / 5 ? 2 : (v - .45) * .95 > n ? 1 : 0; }
+    else if (q < 1) { const far = i < x0 ? (i - a) / Math.max(1, x0 - a) : (b - i) / Math.max(1, b - x1); if (far * (1 - q * .6) > n) k = far > .55 + (n - .5) * .4 ? 3 : 4; }
+    if (k >= 0) { const j = (y * w + i) * 4; d[j] = P[k][0]; d[j + 1] = P[k][1]; d[j + 2] = P[k][2]; d[j + 3] = 255; } } x.putImageData(im, 0, 0);
+}
+
+/* ---------- pixel shapes for CSS ---------- */
+const url = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = f(i, j, N[j & 31][i & 31]); if (s) { x.fillStyle = s; x.fillRect(i * 2, j * 2, 2, 2); } } return `url(${c.toDataURL()})`; };
+export const dots = (col, v) => url(32, 32, (x, y, n) => n < v && col);
+const pill = h => { const r = h / 2, L = []; for (let y = 0; y < h; y += 2) { const i = Math.round((r - Math.sqrt(Math.max(0, r * r - (r - y - 1) ** 2))) / 2) * 2; L.push([i, y], [i, y + 2]); } return `polygon(${[...L.map(([x, y]) => `${x}px ${y}px`), ...L.reverse().map(([x, y]) => `calc(100% - ${x}px) ${y}px`)].join(',')})`; }; // a pill cut in 2px steps
+const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--pill-in', pill(60));
