@@ -19,7 +19,7 @@ function ask(title, value, build) {
 }
 
 /* ---------- 24 hours on two rings: 0–11 outside, 12–23 inside ---------- */
-export const pickTime = value => ask('בחר שעה', value, (el, key) => {
+export const pickTime = value => ask('בחירת שעה', value, (el, key) => {
   let [h, m] = value ? value.split(':').map(Number) : [(new Date().getHours() + 1) % 24, 0], mode = 'h', typing = false;
   el.innerHTML = '<div class="tb"></div><svg class="dial" viewBox="-128 -128 256 256" tabindex="0" role="slider"></svg>';
   const tb = el.querySelector('.tb'), dial = el.querySelector('.dial'), at = (i, n, r) => { const a = i / n * 2 * Math.PI; return [Math.sin(a) * r, -Math.cos(a) * r]; };
@@ -48,7 +48,7 @@ export const pickTime = value => ask('בחר שעה', value, (el, key) => {
 });
 
 /* ---------- a month at a time ---------- */
-export const pickDate = value => ask('בחר תאריך', value, el => {
+export const pickDate = value => ask('בחירת תאריך', value, el => {
   const today = ymd(new Date()); let sel = value || today, y = fromYmd(sel).getFullYear(), mo = fromYmd(sel).getMonth();
   const draw = () => {
     const first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate(), s = fromYmd(sel), min = today.slice(0, 7), cur = `${y}-${pad(mo + 1)}`;
