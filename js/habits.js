@@ -334,6 +334,8 @@ export function saveHabit(h) {
   // the reminder event only changes when its time or the habit's schedule does
   if (!old || old.remind !== h.remind || JSON.stringify(old.show) !== JSON.stringify(h.show) || old.name !== h.name || old.emoji !== h.emoji) syncReminder(h);
 }
+// a new order, by ids as they stand on the screen
+export function reorder(ids) { ids.forEach((id, i) => { const h = habitById(id); if (h) h.order = i; }); persist(); }
 export function deleteHabit(id) {
   const h = habitById(id); if (!h) return;
   const i = H.list.indexOf(h);
