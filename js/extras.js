@@ -70,7 +70,7 @@ export async function weather({ force = false } = {}) {
   });
   const today = day(1), tomorrow = day(2);
   const w = {
-    at: Date.now(), city: await cityName(g),
+    at: Date.now(), lat: g.lat, lon: g.lon, city: await cityName(g),
     now: Math.round(j.current.temperature_2m), code: j.current.weather_code, isDay: j.current.is_day,
     max: today.max, min: today.min, rain: today.rain,
     today, tomorrow,

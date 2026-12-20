@@ -16,6 +16,7 @@ import { $, still, cap, now, COL, SRC, sound, play, burst, boing, flying, ground
 import * as statistics from './stats.js';
 import * as shop from './shop.js';
 import * as miles from './miles.js';
+import * as trips from './trips.js';
 import * as gallery from './gallery.js';
 import { celebrate, staging, drawStage } from './stage.js';
 
@@ -167,8 +168,12 @@ function render() {
   $('#dn').textContent = dayName(day); $('#dd').textContent = longDate(day); next(); light(); alarm();
   const p = dig?.n ? Math.round(dig.r / dig.n * 100) : 0; $('#digb i').style.width = p + '%'; $('#digb').setAttribute('aria-valuenow', p); $('#digl').hidden = !dig?.n; $('#diga>span').textContent = p === 100 ? '✓' : '¶'; $('#digl>bdi').textContent = dig?.n ? `${dig.r}/${dig.n}` : ''; if (!demo()) $('#diga').href = DIGEST_URL;
   const n = $('#note'); n.hidden = state.mode === 'live' && !state.error; if (!n.hidden) n.innerHTML = state.mode === 'live' ? `<span>${online() ? 'גוגל לא ענה' : 'אין אינטרנט'}. מוצג מה שנשמר במכשיר.</span><button data-retry>שוב</button>` : `<span>${demo() ? 'אלה נתונים לדוגמה.' : online() ? 'החיבור לגוגל פג.' : 'אין אינטרנט. מוצג מה שנשמר במכשיר.'}</span>${online() ? '<button data-login>חיבור לגוגל</button>' : ''}`;
+  const tr = trips.stays(myEvents()).find(e => !trips.asked(e)), el = $('#trip'); el.hidden = !tr || state.mode !== 'live';
+  const th = el.hidden ? '' : `<span>✈️</span><div><b>${esc(trips.city(tr))}</b><small>${trips.nights(tr) === 1 ? 'לילה אחד' : `${trips.nights(tr)} לילות`} מחוץ לבית. להכין רקע?</small></div><button data-y>כן</button><button data-n>לא</button>`; if (el.innerHTML === '' || el.dataset.h !== th) { el.dataset.h = th; el.innerHTML = th; }
   land();
 }
+const vista = e => trips.page({ sheet, X, look: () => LOOK, done: () => { dlg.close(); emit(); }, draw: f => { live = t => f(t, sky); } }, e);
+$('#trip').onclick = ev => { const e = trips.stays(myEvents()).find(x => !trips.asked(x)); if (!e) return; if (ev.target.closest('[data-y]')) vista(e); else if (ev.target.closest('[data-n]')) { trips.refuse(e); play('tab'); } };
 let hot = null, hotEnd = 0, hotHtml = ''; // a ritual whose time has passed: a short event above the day, like the ones games run
 function alarm() {
   const l = urgent(), el = $('#urg'); if (peek && Date.now() > peek.till) { if (hot === peek.id) hot = null; peek = null; } const ex = !l.length && peek && habitById(peek.id); if (ex) l.push({ h: ex, c: { left: -4 } }); const u = l[0]; let html = '', done = false;
@@ -185,10 +190,11 @@ function next() {
   el.innerHTML = `<span>${esc(s.e)}</span><b>${esc(s.n)}</b><small>${esc(sub)}</small>`; if (href) el.href = href; else el.removeAttribute('href');
 }
 const LOOK = { dither: 'blue', palette: 'arcade', px: 2, colors: 6, strength: 1, contrast: 1.2, calm: .25, place: 'givatayim' };
+const myEvents = () => state.events.filter(e => went(e) && !offCals().includes(e.calId));
 const veil = l => { if (l.sky === 'snow') l.weather = 'snow'; else if (l.sky) { l.time = 'night'; l.weather = 'sun'; } return l; }; // a special sky wins over the real one
 function light() { // the sky follows the real sun and weather
   const m = s => { const [a, b] = s.split(':'); return a * 60 + +b; }, d = new Date(), t = d.getHours() * 60 + d.getMinutes(), up = m(wx?.today?.sunrise || '06:20'), dn = m(wx?.today?.sunset || '17:30'), c = wx?.code ?? 0;
-  LOOK.time = t < up - 25 || t > dn + 25 ? 'night' : t < 11 * 60 ? 'morning' : t < dn - 100 ? 'noon' : 'evening'; LOOK.weather = c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 3 ? 'cloud' : wx?.now >= 33 ? 'heat' : 'sun'; veil(LOOK);
+  LOOK.time = t < up - 25 || t > dn + 25 ? 'night' : t < 11 * 60 ? 'morning' : t < dn - 100 ? 'noon' : 'evening'; LOOK.weather = c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 51 ? 'rain' : c >= 3 ? 'cloud' : wx?.now >= 33 ? 'heat' : 'sun'; veil(LOOK); const gone = trips.dress(LOOK, myEvents(), wx); $('#sky').setAttribute('aria-label', `קו רקיע מאויר של ${gone || 'גבעתיים'}`);
   $('#hero').classList.toggle('lt', !!QL.TIMES[LOOK.time].ink); $('#wx').innerHTML = wx ? `${wmo(wx.code, wx.isDay).icon} <bdi>${wx.now}°</bdi>` : ''; $('#wx').setAttribute('aria-label', wx ? `${wx.now} מעלות, ${wmo(wx.code).label}. פרטים` : 'מזג האוויר');
 }
 /* tooltips: the same grain as the sky, falling into place */
@@ -243,7 +249,7 @@ const connect = () => (/^(localhost|127\.)/.test(location.hostname) ? plain('ה�
 /* ---------- sheets ---------- */
 const dlg = $('#sheet'); let live = null; // live: what the open sheet draws each frame
 function sheet(html, label, full = '') { hush(); live = null; dlg.className = full + ' in'; dlg.setAttribute('aria-label', label); dlg.innerHTML = `<div>${html}</div>`; dlg.scrollTop = 0; if (!dlg.open) dlg.showModal(); return s => dlg.querySelector(s); }
-dlg.onanimationend = e => { if (e.target === dlg) dlg.classList.remove('in'); }; dlg.onclose = () => { live = null; dlg.innerHTML = ''; };
+dlg.onanimationend = e => { if (e.target === dlg) dlg.classList.remove('in'); }; dlg.onclose = () => { if (dlg.open) return; live = null; dlg.innerHTML = ''; };
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('.x')) dlg.close(); });
 const sw = (id, on, n, sub = '') => `<button type="button" class="sw" role="switch" aria-checked="${!!on}" data-sw="${esc(id)}"><span>${n}${sub ? `<small style="display:block">${sub}</small>` : ''}</span><i></i></button>`;
 const X = '<button class="x" aria-label="סגירה">✕</button>';
@@ -301,7 +307,7 @@ const PAGES = {
   coins: ['🪙', 'כמה מטבעות', () => `${['easy', 'base', 'hard'].map(k => eco()[k]).join(' · ')}`, () => ECO_GROUPS.map(([n, l]) => `<h3>${n}</h3>${n === 'אירועים' ? `<p>אירוע מתחיל ב־${eco().base} וגדל עם האורך. התווית נקבעת לפי הסכום: עד ${eco().base} קל, מ־${eco().hard} קשה.</p>` : ''}<div class="f">${l.map(k => `<label for="e-${k}">${ECO_TEXT[k]}</label><input type="number" inputmode="numeric" min="0" max="5000" step="5" id="e-${k}" value="${eco()[k]}">`).join('')}</div>`).join('') + '<p><small>שינוי כאן משפיע על סימונים חדשים. מה שכבר נאסף נשאר.</small></p><button class="del" data-r style="color:#8fe6f3">חזרה לערכים המקוריים</button>'],
   cals: ['📅', 'יומנים', () => `${state.cals.filter(c => !offCals().includes(c.id)).length} מתוך ${state.cals.length}`, () => `<p>רק אירועים מיומנים דלוקים מופיעים ב־Journey ומביאים מטבעות.</p>${state.cals.map(c => sw('cal:' + c.id, !offCals().includes(c.id), esc(c.name))).join('')}`],
   sound: ['🔊', 'צליל ורטט', () => (sound.v ? pct() : 'מושתק'), () => `<h3>עוצמה</h3><input type="range" min="0" max="1" step=".05" value="${sound.v}" aria-label="עוצמת הצליל">${sw('hap', local.get('hap') !== 0, 'רטט בסימון קווסט')}`],
-  look: ['🎨', 'מראה', () => THEMES.find(x => x[0] === (local.get('theme') || ''))[1], () => `<h3>בהיר או כהה</h3>${choice('theme', THEMES, local.get('theme') || '')}${sw('splash', local.get('splash') !== 0, 'אנימציית פתיחה')}${matchMedia('(display-mode: standalone)').matches ? '' : install ? '<button class="big" data-inst>התקנה על הטלפון</button>' : '<h3>התקנה על הטלפון</h3><p>בתפריט של Chrome (⋮): ״הוספה למסך הבית״.</p>'}<button class="big" data-peek>הצגת באנר ״קווסט דחוף״ לדוגמה</button>`],
+  look: ['🎨', 'מראה', () => THEMES.find(x => x[0] === (local.get('theme') || ''))[1], () => `<h3>בהיר או כהה</h3>${choice('theme', THEMES, local.get('theme') || '')}${sw('splash', local.get('splash') !== 0, 'אנימציית פתיחה')}${matchMedia('(display-mode: standalone)').matches ? '' : install ? '<button class="big" data-inst>התקנה על הטלפון</button>' : '<h3>התקנה על הטלפון</h3><p>בתפריט של Chrome (⋮): ״הוספה למסך הבית״.</p>'}<button class="big" data-peek>הצגת באנר ״קווסט דחוף״ לדוגמה</button><h3>רקעים לנסיעות</h3>${trips.stays(myEvents()).filter(e => trips.asked(e)).map(e => `<button class="sw" data-trip="${esc(e.id)}"><span>${esc(trips.asked(e).c || trips.city(e))}</span><small>${QL.PLACES[trips.asked(e).k] || 'בלי רקע'} ‹</small></button>`).join('')}<button class="del" data-vista style="color:#8fe6f3">לראות מקומות אחרים</button>`],
 };
 function settings(at) {
   if (!at) { const $$ = sheet(`<div class="hd"><h2>הגדרות</h2>${X}</div><nav class="menu">${Object.entries(PAGES).map(([k, [e, n, v]]) => `<button data-k="${k}"><span>${e}</span><b>${n}</b><small>${v()}</small><i aria-hidden="true">‹</i></button>`).join('')}</nav><p><small>Quest Life ${APP_VERSION}</small></p>`, 'הגדרות'); $$('.menu').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { play('tab'); settings(b.dataset.k); } }; return; }
@@ -310,7 +316,7 @@ function settings(at) {
   pg.oninput = e => { if (e.target.type === 'range') { sound.v = +e.target.value; local.set('vol', sound.v); } };
   pg.onchange = e => { if (e.target.type === 'range') return play('clink'); const v = Math.round(+e.target.value), k = e.target.id.slice(2); if (e.target.value === '' || !(v >= 0 && v <= 5000)) { e.target.value = eco()[k]; return; } setPref('eco', { ...pref('eco', {}), [k]: v }); };
   pg.onclick = e => { const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
-    if ('c' in d) { dlg.close(); connect(); } else if ('inst' in d) { const p = install; install = null; p.prompt(); settings(at); } else if ('peek' in d) { dlg.close(); sample(); } else if ('r' in d) { setPref('eco', {}); settings(at); } else if ('sync' in d) { b.disabled = true; b.textContent = 'מסתנכרן…'; refresh().then(load).finally(() => { if (dlg.open && b.isConnected) settings(at); }); }
+    if ('c' in d) { dlg.close(); connect(); } else if ('vista' in d) vista(); else if (d.trip) vista(trips.stays(myEvents()).find(e => e.id === d.trip)); else if ('inst' in d) { const p = install; install = null; p.prompt(); settings(at); } else if ('peek' in d) { dlg.close(); sample(); } else if ('r' in d) { setPref('eco', {}); settings(at); } else if ('sync' in d) { b.disabled = true; b.textContent = 'מסתנכרן…'; refresh().then(load).finally(() => { if (dlg.open && b.isConnected) settings(at); }); }
     else if (d.v != null) { local.set('theme', d.v); theme(); settings(at); }
     else if (d.sw) { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); play('tab'); if (d.sw.startsWith('cal:')) { const id = d.sw.slice(4); setPref('hideCals', on ? offCals().filter(x => x !== id) : [...offCals(), id]); calendars(); if (on) refresh(); emit(); } else { local.set(d.sw, on ? 1 : 0); if (d.sw === 'hap') haptic(20); } } };
 }
