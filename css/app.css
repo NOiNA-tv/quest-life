@@ -135,7 +135,7 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 .next{left:16px;right:16px;bottom:var(--n-y);height:var(--n-h);min-height:0}
 #cnt{translate:0 var(--c-y)}
 /* two heights: open with a banner, compact without one. The pile's coins stand on the day name's baseline (top + 71 at 96px) */
-#hero:not(.hot){--hh:262px;--dn-y:76px;--dd-y:158px;--p-y:17px}
+#hero:not(.hot){--hh:256px;--dn-y:49px;--dd-y:131px;--p-y:2px}
 #hero{transition:height .3s steps(6)}#dn,#dd,#today{transition:top .3s steps(6)}
 /* bounties: the date row sits on its own line at the top, and the emoji and name are centred in what is left, a touch above the middle */
 .t3 .q>button:first-child{justify-content:center;padding:32px 6px 16px;gap:4px}.t3 .q>button>small{position:absolute;top:10px;left:0;right:0}.t3 .has>button>small{padding:0 30px}
@@ -145,3 +145,8 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 .ev .evx .tip{display:flex;gap:8px;margin:10px 0 0 0;padding:8px;width:max-content;background:var(--d3,#0b3a44);clip-path:var(--pxc);box-shadow:inset 0 -4px 0 var(--shd),inset 0 2px 0 var(--hil);animation:pop .3s steps(4)}.ev .evx .tip[hidden]{display:none}
 .ev .evx .tip a{display:grid;place-items:center;width:52px;height:48px;background:var(--soft);clip-path:var(--pxc);box-shadow:inset 0 -4px 0 var(--shd);text-decoration:none}.ev .evx .tip a:active{transform:translateY(2px);box-shadow:inset 0 -2px 0 var(--shd)}.ev .evx .tip i{font-style:normal;font-size:28px;line-height:1;padding-bottom:3px}
 .pi{display:flex;flex-direction:column}.pi>[data-p]{flex:1}.pi .st{display:flex;align-items:center;justify-content:space-between;height:32px;margin-top:-2px;background:#f28b38;color:#2a0f3d;clip-path:var(--pxc)}.pi .st button{width:34px;height:32px;font:400 24px/1 var(--px)}.pi .st button:disabled{opacity:.35}.pi .st bdi{font:400 19px/1 var(--px)}/* how many times today */
+/* the pile's box reaches up behind the top bar: the bar stays on top, so the total and the weather keep their taps */
+.bar{position:relative;z-index:4}
+.toshop .chest{width:28px;height:24px;display:block}/* a treasure chest, 2px a pixel, with a cyan coin for a lock */
+.toshop em{font-size:13px;line-height:1.05;white-space:normal;width:min-content;text-align:center}/* on two short lines, so the total keeps its room */
+.toshop.new{margin-inline-start:14px}

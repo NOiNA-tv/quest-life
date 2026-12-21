@@ -5,7 +5,7 @@ import { BANK } from './emobank.js';
 // Picks fitting emojis for a quest name (Hebrew + a little English). First match is the default.
 // a key counts at the start of a word (one or two Hebrew prefix letters are fine); very short keys, and keys ending in =, must be the whole word
 const words = new Map(), word = k => { if (!words.has(k)) { const w = k.endsWith('=') || k.length < 4; words.set(k, new RegExp(`(^|[\\s־-])[ולהבמשכ]{0,2}${k.replace(/=$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${w ? '(?=$|[\\s־,.-])' : ''}`)); } return words.get(k); };
-const norm = s => String(s || '').toLowerCase().replace(/["'״׳]/g, '').trim();
+const norm = s => String(s || '').normalize('NFC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u00a0]/g, c => c === '\u00a0' ? ' ' : '').toLowerCase().replace(/["'״׳]/g, '').trim();
 
 // Hebrew words compared without their small letters in front (ו, ה, ב, ל, מ, ש, כ) and their endings
 const clean = w => w.replace(/[ךםןףץ]/g, c => 'כמנפצ'['ךםןףץ'.indexOf(c)]);
