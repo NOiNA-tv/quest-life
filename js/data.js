@@ -68,7 +68,7 @@ export function undoToast() {
 function fail(err) {
   console.error(err);
   if (err instanceof AuthError) { state.mode = 'away'; emit(); toast('החיבור לגוגל פג, והשינוי האחרון לא נשמר שם'); return; }
-  toast(`הפעולה לא נשמרה בגוגל: ${err.message}`);
+  toast(navigator.onLine === false ? 'אין אינטרנט, אז הפעולה לא נשמרה בגוגל. אפשר לחזור עליה כשהחיבור יחזור' : 'גוגל לא קיבל את הפעולה, והמסך חזר למה ששמור שם. כדאי לנסות שוב');
   refresh();
 }
 

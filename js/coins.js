@@ -2,11 +2,11 @@
 import { startOfDay, ymd, addDays, fromYmd } from './util.js';
 import { suggestEmojis } from './emoji.js';
 
-export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, dig: 5, digEnd: 250 };
-export const ECO_GROUPS = [['רמות קושי', ['easy', 'base', 'hard']], ['אירועים', ['evHalf', 'evMax']], ['בונוסים לטקסים', ['month', 'week', 'day', 'rep', 'repMax']], ['תלקיט', ['dig', 'digEnd']]];
+export const ECO = { easy: 10, base: 25, hard: 60, evHalf: 10, evMax: 150, month: 50, week: 100, day: 200, rep: 100, repMax: 300, over: 50, dig: 5, digEnd: 250 };
+export const ECO_GROUPS = [['רמות קושי', ['easy', 'base', 'hard']], ['אירועים', ['evHalf', 'evMax']], ['בונוסים לטקסים', ['month', 'week', 'day', 'rep', 'repMax', 'over']], ['תלקיט', ['dig', 'digEnd']]];
 export const ECO_TEXT = {
   easy: 'קווסט קל', base: 'קווסט רגיל', hard: 'קווסט קשה', evHalf: 'לכל חצי שעה נוספת', evMax: 'תקרה לאירוע אחד',
-  month: 'שוב באותו חודש, %', week: 'שוב באותו שבוע, %', day: 'גם אתמול, %', rep: 'כל חזרה באותו יום, %', repMax: 'תקרת בונוס חזרות, %', dig: 'פריט בתלקיט', digEnd: 'סיום תלקיט',
+  month: 'שוב באותו חודש, %', week: 'שוב באותו שבוע, %', day: 'גם אתמול, %', rep: 'כל חזרה באותו יום, %', repMax: 'תקרת בונוס חזרות, %', over: 'כל טקס מעבר לתוכנית היום', dig: 'פריט בתלקיט', digEnd: 'סיום תלקיט',
 };
 
 // a new day starts at 03:00, so a late night still belongs to the day before

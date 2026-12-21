@@ -15,6 +15,7 @@ export const MILE = Object.fromEntries(Object.entries({
   house: ['Full House', 'כל הטקסים סומנו היום, חוץ מהתקופתיים שעוד לא הגיע זמנם', 'full', 100, 'shield', 'house', 'gold', 'day'],
   bounty: ['Bounty Hunter', 'לא נשארה משימה פתוחה להיום, אחרי שלוש שנסגרו', 'full', 100, 'hex', 'target', 'cyan', 'day'],
   best: ['Personal Best', 'שיא יומי חדש', 'sky', 50, 'star', 'star', 'gold', 'day'],
+  over: ['Bonus Stage', 'טקס אחד יותר ממה שתוכנן בבוקר', 'full', 75, 'star', 'arrow', 'gold', 'day'],
   legend: ['Legendary', 'אלף מטבעות מקווסטים ביום אחד', 'sky', 200, 'gem', 'crown', 'gold', 'day'],
   triple: ['Triple', 'אותו טקס בשלושה ימים באותו שבוע', '', 20, 'round', 'week', 'green', 'run'],
   roll: ['On a Roll', 'אותו טקס שלושה ימים ברצף', '', 50, 'shield', 'steps', 'bronze', 'run'],
@@ -96,7 +97,7 @@ export function long(day, env, begin) { // the ones that look further back, once
   return out;
 }
 export function moment(key, trigger, d, label = '') { // something that just happened, and the row behind it
-  if (off(key) || has(id(key, d, trigger)) || !has(trigger)) return []; const daily = ['house', 'bounty', 'storm'].includes(key); if (daily && medals().some(r => keyOf(r) === key && r.day === d)) return [];
+  if (off(key) || has(id(key, d, trigger)) || !has(trigger)) return []; const daily = ['house', 'bounty', 'storm', 'over'].includes(key); if (daily && medals().some(r => keyOf(r) === key && r.day === d)) return [];
   if (key === 'charged' && within('charged', null, addDays(fromYmd(d), 1))) return []; return [give(key, d, trigger, label)];
 }
 export const revoke = (key, d) => medals().reduce((n, r) => n + (keyOf(r) === key && r.day === d ? drop(r.id) : 0), 0); // it no longer holds; → its coins
