@@ -125,7 +125,7 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 .rg{grid-auto-rows:128px}.rg .q{min-height:0;height:128px}.rg .q>button:first-child{display:grid;grid-template-rows:15px 38px 36px;align-content:center;justify-items:center;gap:2px;padding:4px}.rg .lf{grid-row:1;max-width:100%;overflow:hidden;line-height:15px}.rg .e{grid-row:2;align-self:center}.rg .nm{grid-row:3;align-self:center;max-width:100%;max-height:2.4em}.rg .q.on>button:first-child{grid-template-rows:0 36px 34px;padding:2px 4px 0}.rg .pm button{height:40px}
 
 /* the header, as set in the lab (360 wide): every part in its own place, measured from the top of the header */
-#hero{--hh:320px;--dn-s:96px;--dn-x:16px;--dn-y:134px;--dd-s:21px;--dd-y:216px;--p-s:1;--p-x:0px;--p-y:84px;--n-y:8px;--n-h:44px;--u-y:60px;--u-h:64px;height:calc(var(--hh) + env(safe-area-inset-top))}
+#hero{--hh:320px;--dn-s:96px;--dn-x:16px;--dn-y:134px;--dd-s:21px;--dd-y:216px;--p-s:1;--p-x:-3px;--p-y:88px;--c-y:2px;--n-y:8px;--n-h:44px;--u-y:60px;--u-h:64px;height:calc(var(--hh) + env(safe-area-inset-top))}
 .ui{display:block}.day{display:contents}
 #dn,#dd,#today,#urg,.next{position:absolute;margin:0}
 #dn{right:var(--dn-x);top:calc(var(--dn-y) + env(safe-area-inset-top));font-size:var(--dn-s);padding:0}
@@ -133,3 +133,4 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 #today{left:var(--p-x);top:calc(var(--p-y) + env(safe-area-inset-top));transform:scale(var(--p-s));transform-origin:left top}
 #urg{top:calc(var(--u-y) + env(safe-area-inset-top));left:16px;right:16px;width:auto;height:var(--u-h)}
 .next{left:16px;right:16px;bottom:var(--n-y);height:var(--n-h);min-height:0}
+#cnt{translate:0 var(--c-y)}
