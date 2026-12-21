@@ -80,7 +80,7 @@ export async function weather({ force = false } = {}) {
 }
 
 const WEB_WX = 'https://www.google.com/search?q=' + encodeURIComponent('מזג אוויר');
-export const weatherLink = () => /Android/i.test(navigator.userAgent) ? `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.weather;S.browser_fallback_url=${encodeURIComponent(WEB_WX)};end` : WEB_WX; // on Android: the phone's own weather app, else the search page
+export const weatherLink = () => /Android/i.test(navigator.userAgent) ? `intent://www.google.com/search?q=${encodeURIComponent('מזג אוויר')}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;S.browser_fallback_url=${encodeURIComponent(WEB_WX)};end` : WEB_WX; // Chrome opens an app only through a link it registers; Pixel Weather has none, so the Google app's full-screen weather page, else the search page
 
 // Latest Design Digest issue (same origin → no CORS)
 // Issues by date (each issue's id is its Sunday, e.g. 2026-10-04)
