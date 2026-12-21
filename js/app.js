@@ -24,6 +24,8 @@ const back = auth.handleRedirect(), NAMES = ['Journey', 'Rituals', 'Bounties'];
 let ago = 0, drag = null, peek = null, day = gday(), tab = 1, editing = false, moreT = false, sky = 0, spin = 0, wx = null, dig = null, pane = '', popped = null, ready = null;
 const eco = () => ({ ...ECO, ...pref('eco', {}) }), demo = () => state.mode === 'demo', key = () => ymd(day);
 const haptic = ms => { if (local.get('hap') !== 0) buzz(ms); }, theme = () => { document.documentElement.style.colorScheme = local.get('theme') || ''; }; theme(); if (local.get('splash') === 0) $('#splash').remove();
+const again = () => { try { sessionStorage.setItem('ql:again', 1); } catch {} location.reload(); }; // a reload for a new version: the splash already played
+try { if (sessionStorage.getItem('ql:again')) { sessionStorage.removeItem('ql:again'); $('#splash')?.remove(); } } catch {}
 const pile = new QL.Pile($('#pile'), .65); pile.set(0, 0, true);
 
 // signed in before, but the sign-in ran out: hop to Google quietly
@@ -242,6 +244,8 @@ function lift(el, e) {
   const r = el.getBoundingClientRect(), g = drag = { el, gx: e.clientX - r.left, gy: e.clientY - r.top, x: e.clientX, y: e.clientY, vx: 0, vy: 0, moved: false }; held = 1; haptic(15); play('tab'); el.classList.add('drag');
   const step = () => { if (drag !== g) return; if (!el.isConnected) { drag = null; return; } const edge = g.y < 90 ? -1 : g.y > innerHeight - 70 ? 1 : 0; if (edge) { scrollBy(0, edge * 7); over(); } g.vx *= .8; g.vy *= .8; const a = still ? 0 : Math.min(.2, Math.abs(g.vx) / 90), b = still ? 0 : Math.min(.2, Math.abs(g.vy) / 90); el.style.translate = `${g.x + scrollX - el.offsetLeft - g.gx}px ${g.y + scrollY - el.offsetTop - g.gy}px`; el.style.scale = `${1.1 + a - b} ${1.1 + b - a}`; requestAnimationFrame(step); }; step();
 }
+// into edit mode without redrawing the grid: the tile under the finger must stay the same element, or the phone stops sending its moves and scrolls instead
+function edit(el) { const g = el.parentElement, h = document.createElement('div'); g.classList.add('ed'); g.querySelectorAll('.pm').forEach(p => p.remove()); h.innerHTML = panes(); const t = h.querySelector('.tools'); if (t) $('#pane .tools')?.replaceWith(t); }
 function over() { const g = drag, o = document.elementFromPoint(g.x, g.y)?.closest('.ed .q'); if (!o || o === g.el || o.getAnimations().some(a => a.id === 'slide')) return; swap(g.el, o); g.moved = true; }
 function swap(el, o) { // el takes o's place, and the ones between slide over
   const all = [...el.parentElement.children], was = new Map(all.map(q => [q, [q.offsetLeft, q.offsetTop]])); if (all.indexOf(o) > all.indexOf(el)) o.after(el); else o.before(el); haptic(6);
@@ -254,7 +258,7 @@ $('#pane').addEventListener('pointerdown', e => {
   const off = () => { clearTimeout(wait); removeEventListener('pointermove', mv); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); dropIt(); };
   const mv = m => { if (!drag) { if (Math.hypot(m.clientX - x, m.clientY - y) > 10) off(); return; } drag.vx += m.clientX - drag.x; drag.vy += m.clientY - drag.y; drag.x = m.clientX; drag.y = m.clientY; over(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', off); addEventListener('pointercancel', off);
-  wait = setTimeout(() => { if (!el.isConnected) return off(); if (editing) { if (state.mode === 'away') { off(); return plain('צריך להתחבר שוב לגוגל כדי לסדר'); } lift(el, e); } else { held = 1; haptic(20); editing = true; ago = 0; render(); const n = $('#pane').querySelector(`.ed [data-id="${CSS.escape(el.dataset.id)}"]`); if (n && state.mode !== 'away') lift(n, e); else off(); } }, editing ? 220 : 480); // the long press both starts editing and picks the ritual up
+  wait = setTimeout(() => { if (!el.isConnected) return off(); if (editing) { if (state.mode === 'away') { off(); return plain('צריך להתחבר שוב לגוגל כדי לסדר'); } lift(el, e); } else { held = 1; haptic(20); editing = true; ago = 0; if (state.mode === 'away') { off(); return render(); } edit(el); lift(el, e); } }, editing ? 220 : 480); // the long press both starts editing and picks the ritual up
 });
 $('#pane').addEventListener('touchmove', e => { if (drag && e.cancelable) e.preventDefault(); }, { passive: false });
 $('#pane').addEventListener('keydown', e => { const n = editing && { ArrowLeft: 1, ArrowRight: -1, ArrowDown: 4, ArrowUp: -4 }[e.key], el = n && e.target.closest('.ed .q'); if (!el) return; e.preventDefault(); const all = [...el.parentElement.children], o = all[cap(all.indexOf(el) + n, 0, all.length - 1)]; if (o !== el) { swap(el, o); placed(el); el.querySelector('button').focus(); } });
@@ -381,8 +385,8 @@ async function boot() {
 }
 // a copy on the phone: opens at once, works without a network, and replaces itself when a new version is ready
 if ('serviceWorker' in navigator && (!/^(localhost|127\.)/.test(location.hostname) || local.get('sw'))) {
-  const had = !!navigator.serviceWorker.controller, born = performance.now(); let fresh = false; const swap = () => { if (dlg.open || staging() || flying()) return setTimeout(swap, 1500); location.reload(); };
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || fresh) return; fresh = true; if (performance.now() - born < 8000 && !dlg.open) return location.reload(); document.addEventListener('visibilitychange', () => document.hidden && swap()); });
+  const had = !!navigator.serviceWorker.controller, born = performance.now(); let fresh = false; const swap = () => { if (dlg.open || staging() || flying()) return setTimeout(swap, 1500); again(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || fresh) return; fresh = true; if (performance.now() - born < 8000 && !dlg.open) return again(); document.addEventListener('visibilitychange', () => document.hidden && swap()); });
   navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(e => console.warn('sw', e));
 }
 let install = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; }); addEventListener('appinstalled', () => { install = null; });
