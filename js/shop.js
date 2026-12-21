@@ -34,7 +34,9 @@ const span = n => (n <= 1 ? 'עוד יום' : n === 2 ? 'עוד יומיים' : 
 const price = c => `<b class="pr"><bdi>${num(c)}</bdi></b>`;
 const row = (g, w, p, canvas, extra = '') => { const left = g.c - w; return `<button class="good${left > 0 ? '' : ' can'}" data-buy="${g.id}" style="--p:${Math.max(0, Math.min(100, Math.floor(w / g.c * 100)))}%"><canvas ${canvas}></canvas><span><b>${g.n}</b>${extra}<small>${left > 0 ? `חסרים <bdi>${num(left)}</bdi>${p ? ` · ${span(Math.ceil(left / p))}` : ''}` : 'אפשר לקנות'}</small><i></i></span>${price(g.c)}</button>`; };
 
+export const fresh = () => { const s = pref('shopSeen') || []; return ripe().filter(g => !s.includes(g.id)); }; // prizes that came within reach since the shop was last opened
 export function page(ctx, top = 0) {
+  { const r = ripe().map(g => g.id).sort(), s = pref('shopSeen') || []; if (r.join() !== [...s].sort().join()) setPref('shopSeen', r); } // opening the shop is seeing them
   const w = wallet(), p = pace(ctx.day), sh = shields(), hist = [...bought()].sort((a, b) => b.t - a.t);
   const opts = k => Object.entries(SKINS[k].l).map(([v, n]) => { const o = owns(k, v), on = worn(k) === v; return `<button class="opt" data-k="${k}" data-v="${v}" aria-pressed="${on}"><canvas data-c="${k}:${v}"></canvas><b>${n}</b><small>${on ? 'בשימוש' : o ? 'להחליף' : `<bdi>${num(SKINS[k].c)}</bdi>`}</small></button>`; }).join('');
   const guards = sh.filter(x => !x.s.d).map(x => `${esc(x.s.e)} ${esc(x.s.n)}`), $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לסטטיסטיקה">›</button><h2>חנות</h2>${ctx.X}</div>

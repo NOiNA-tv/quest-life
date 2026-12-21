@@ -3,7 +3,7 @@
 /* global QL */
 import { esc, ymd, fromYmd, addDays, daysBetween, dayName, longDate } from './util.js';
 import { L, local, dayRows, sum, total } from './ledger.js';
-import { ripe } from './shop.js';
+import { ripe, fresh } from './shop.js';
 import { MILE, keyOf, nextMaster, off } from './miles.js';
 import { still, boing, cap, now, COL, SRC, play, drawBar, dots, spinCoin } from './fx.js';
 
@@ -35,7 +35,7 @@ export function mount(root, { day, dig, look, back, onDay, onShop, onMiles, env 
   const rits = new Map(); span(0, Math.max(age, 100)).forEach(e => { if (e.k === 1 && !rits.has(e.n)) rits.set(e.n, e.e); });
   $('.t').classList.toggle('long', all >= 1e4); $('#rday').textContent = num(best); $('#rweek').textContent = num(week); $('#tov').textContent = num(vault - all);
 
-  { const n = ripe().length, b = $('#toshop'); if (n) b.insertAdjacentHTML('beforeend', `<b>${n}</b>`); b.setAttribute('aria-label', n === 1 ? 'חנות, אפשר לקנות פרס אחד' : n ? `חנות, אפשר לקנות ${n} פרסים` : 'חנות'); b.onclick = onShop; }
+  { const n = ripe().length, b = $('#toshop'); const f = fresh().length; if (f) { b.classList.add('new'); b.querySelector('span').insertAdjacentHTML('beforeend', '<em>חדש בחנות</em>'); } if (n) b.insertAdjacentHTML('beforeend', `<b>${n}</b>`); b.setAttribute('aria-label', (f ? 'חדש בחנות. ' : '') + (n === 1 ? 'חנות, אפשר לקנות פרס אחד' : n ? `חנות, אפשר לקנות ${n} פרסים` : 'חנות')); b.onclick = onShop; }
 
   /* the strip of piles */
   const DN = ['היום', 'אתמול', 'שלשום']; $('#tl').innerHTML = Array.from({ length: Math.min(14, age) }, (_, i) => `<button data-d="${i}"><canvas></canvas><b>${num(sums[i])}</b><small>${DN[i] || `${dateOf(i).getDate()}.${dateOf(i).getMonth() + 1}`}</small></button>`).join('');
