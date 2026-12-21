@@ -150,3 +150,9 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 .toshop .chest{width:28px;height:24px;display:block}/* a treasure chest, 2px a pixel, with a cyan coin for a lock */
 .toshop em{font-size:13px;line-height:1.05;white-space:normal;width:min-content;text-align:center}/* on two short lines, so the total keeps its room */
 .toshop.new{margin-inline-start:14px}
+/* the shop has its own colours: a merchant's den in deep green, mint for what is chosen, copper for prices. No purple, yellow or cyan */
+dialog.shop{--d0:#041f1a;--d1:#08291f;--d2:#0e3a2e;--d3:#13503f;--d4:#1d7a5e;--a1:#9df2c8;--a2:#bfe3d2;--cy:#5be0a8;--mute:#bfe3d2;background:var(--d1)}
+dialog.shop .good,dialog.shop .opt{box-shadow:inset 0 -4px 0 #0a3428,inset 0 2px 0 #ffffff14}
+dialog.shop .purse b,dialog.shop .pr,dialog.shop .opt small bdi,dialog.shop .hist li>bdi,dialog.shop .good.can small:last-of-type{color:#ffac80}
+dialog.shop .opt[aria-pressed=true],dialog.shop .big{color:#06302c;box-shadow:inset 0 -4px 0 #1fae86,inset 0 2px 0 #ffffff59}
+dialog.shop .big:disabled{background:var(--d3);color:var(--a2);box-shadow:none}

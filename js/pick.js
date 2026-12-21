@@ -20,7 +20,7 @@ function ask(title, value, build) {
 
 /* ---------- 24 hours on two rings: 0–11 outside, 12–23 inside ---------- */
 export const pickTime = value => ask('בחירת שעה', value, (el, key) => {
-  let [h, m] = value ? value.split(':').map(Number) : [(new Date().getHours() + 1) % 24, 0], mode = 'h', typing = false;
+  let [h, m] = value ? value.split(':').map(Number) : (() => { const d = new Date(Date.now() + 6e4), k = Math.ceil((d.getHours() * 60 + d.getMinutes()) / 5) * 5 % 1440; return [Math.floor(k / 60), k % 60]; })(), mode = 'h', typing = false; // a new reminder starts at the nearest five minutes still ahead: at 19:43 it offers 19:45
   el.innerHTML = '<div class="tb"></div><svg class="dial" viewBox="-128 -128 256 256" tabindex="0" role="slider"></svg>';
   const tb = el.querySelector('.tb'), dial = el.querySelector('.dial'), at = (i, n, r) => { const a = i / n * 2 * Math.PI; return [Math.sin(a) * r, -Math.cos(a) * r]; };
   key.hidden = false;
