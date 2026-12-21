@@ -79,7 +79,8 @@ export async function weather({ force = false } = {}) {
   return w;
 }
 
-export const weatherLink = () => 'https://www.google.com/search?q=' + encodeURIComponent('מזג אוויר');
+const WEB_WX = 'https://www.google.com/search?q=' + encodeURIComponent('מזג אוויר');
+export const weatherLink = () => /Android/i.test(navigator.userAgent) ? `intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.apps.weather;S.browser_fallback_url=${encodeURIComponent(WEB_WX)};end` : WEB_WX; // on Android: the phone's own weather app, else the search page
 
 // Latest Design Digest issue (same origin → no CORS)
 // Issues by date (each issue's id is its Sunday, e.g. 2026-10-04)
