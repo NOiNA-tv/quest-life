@@ -10,7 +10,7 @@ function ask(title, value, build) {
   if (!box) { box = document.createElement('dialog'); box.id = 'pick'; document.body.append(box); }
   return new Promise(done => {
     let out; box.setAttribute('aria-label', title);
-    box.innerHTML = `<p class="pt">${title}</p><div class="pb"></div><div class="pf"><button type="button" class="pk" hidden></button>${value ? '<button type="button" data-v="clear">הסרה</button>' : ''}<button type="button" data-v="no">ביטול</button><button type="button" data-v="ok">אישור</button></div>`;
+    box.innerHTML = `<p class="pt" tabindex="-1" autofocus>${title}</p><div class="pb"></div><div class="pf"><button type="button" class="pk" hidden></button>${value ? '<button type="button" data-v="clear">הסרה</button>' : ''}<button type="button" data-v="no">ביטול</button><button type="button" data-v="ok">אישור</button></div>`;
     const get = build(box.querySelector('.pb'), box.querySelector('.pk'));
     box.onclick = e => { const v = e.target.closest('[data-v]')?.dataset.v; if (e.target === box || v === 'no') box.close(); else if (v === 'clear') { out = null; box.close(); } else if (v === 'ok') { out = get(); box.close(); } };
     box.onclose = () => { box.innerHTML = ''; done(out); };
