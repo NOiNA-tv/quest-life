@@ -1,7 +1,7 @@
 // Keeps a whole copy of one version on the phone, so the app opens at once and without a network.
 // A new version is downloaded completely before it replaces the old one; files of two versions never mix.
-const V = '0.9.20', NAME = 'quest-life-' + V, FONTS = 'quest-life-fonts';
-const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/mask.png', ...['engine', 'daymap', 'insights', 'app', 'auth', 'coins', 'config', 'data', 'demo', 'emobank', 'emoji', 'emojipick', 'emojis', 'extras', 'fx', 'gallery', 'google', 'habits', 'ledger', 'miles', 'pick', 'sample', 'shop', 'stage', 'stats', 'trips', 'util', 'voice', 'wear', 'wild'].map(f => `js/${f}.js`)];
+const V = '0.9.21', NAME = 'quest-life-' + V, FONTS = 'quest-life-fonts';
+const FILES = ['./', 'css/app.css', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png', 'icons/mask.png', ...['engine', 'daymap', 'insights', 'app', 'auth', 'bounties', 'coins', 'config', 'data', 'demo', 'emobank', 'emoji', 'emojipick', 'emojis', 'extras', 'fx', 'gallery', 'google', 'habits', 'ledger', 'miles', 'pick', 'sample', 'shop', 'stage', 'stats', 'trips', 'util', 'voice', 'wear', 'wild'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(NAME);
   await Promise.all(FILES.map(async f => { const r = await fetch(`${f}?v=${V}`, { cache: 'reload' }); if (!r.ok) throw new Error(f); await c.put(f, r); }));

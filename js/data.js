@@ -1,6 +1,7 @@
 // App state, derived views and actions (optimistic, with undo).
 import { auth } from './auth.js';
 import { google, AuthError } from './google.js';
+import { store as bstore, list, moved, hooks } from './bounties.js';
 import { demo } from './demo.js';
 import { store, startOfDay, addDays, ymd, sameDay, uid } from './util.js';
 
@@ -34,7 +35,9 @@ const needList = () => questList() || (making ||= api().createList(TASK_LIST).th
 export const subscribe = fn => (subs.add(fn), () => subs.delete(fn));
 export const emit = () => subs.forEach(fn => fn(state));
 
-export const api = () => (state.mode === 'live' ? google : demo);
+const live = { ...google, ...bstore }; /* Bounties come from the coins sheet now, not Google Tasks */
+export const api = () => (state.mode === 'live' ? live : demo);
+hooks.changed = () => { if (state.mode === 'live') { state.tasks = list(); emit(); } };
 
 export function saveSettings(patch) {
   Object.assign(state.settings, patch);
@@ -96,7 +99,7 @@ export async function init() {
 function hydrate(c) {
   state.cals = c.cals; state.lists = c.lists; state.profile = c.profile;
   state.events = c.events.map(e => ({ ...e, start: new Date(e.start), end: new Date(e.end) }));
-  const ql = questList(); state.tasks = ql ? c.tasks.filter(t => t.listId === ql.id) : [];
+  const ql = questList(); state.tasks = state.mode === 'live' && moved() ? list() : ql ? c.tasks.filter(t => t.listId === ql.id) : [];
   state.loading = false;
   emit();
 }

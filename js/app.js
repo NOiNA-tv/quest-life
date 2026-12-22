@@ -13,6 +13,7 @@ import { esc, ymd, fromYmd, addDays, hm, dayName, longDate, relDayLabel, countdo
 import { ECO, ECO_TEXT, ECO_GROUPS, LEVELS, gday, tier, habitCoins, eventCoins, eventLevel, lastMark, guess, split } from './coins.js';
 import { L, local, open, put, drop, has, ever, pref, setPref, dayRows, sum, total, sync, recount } from './ledger.js';
 import { $, still, cap, now, COL, SRC, sound, play, burst, boing, flying, ground, drawFx, drawBar, tabFrom, wipe, W, dots, orb, sparkle, heat, spinCoin, CHEST, CHEST_OPEN, TROPHY, opt, impact } from './fx.js';
+import { ticks, hooks as bhooks } from './bounties.js';
 import { wild } from './wild.js';
 import * as statistics from './stats.js';
 import * as shop from './shop.js';
@@ -95,7 +96,7 @@ const wq = () => local.get('wq') || { r: [], b: [] }, wkeep = q => { local.set('
 function wRows() {
   const k = key(), q = wq(), out = [WH];
   for (const h of rituals()) { const v = valueOn(h, day); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? '1' : '', q.r.find(x => x.id === h.id)?.d || '', k]); }
-  for (const t of bounties().now.slice(0, 40)) { const s = split(t.title, '📝'), r = reminderOf(t.id); out.push(['B', t.id, s.e, s.n, r && ymd(r.time) === k ? `⏰ ${hm(r.time)}` : t.due && t.due < k ? 'באיחור' : '', eco()[level(t)], doneAt(t) ? '1' : '', q.b.includes(t.id) ? '1' : '', k]); }
+  /* Bounties have their own tab now, which the widget reads and writes itself */
   return out;
 }
 let wBusy = 0, wLast = '', wT = 0;
@@ -106,13 +107,14 @@ async function wSync(pull) { // pull: read the ticks first; else only when what 
     const a = api(); if (!wLast) await a.ensureTabs(sh.id, [WT]); const t = (await a.readSheet(sh.id, [WT]))[WT] || [], q = wq(), was = JSON.stringify(q), far = ymd(addDays(day, -2));
     for (const [kind, id, , , , , inApp, inW, d0] of t.slice(1)) { const d = /^\d{4}-\d\d-\d\d$/.test(inW) ? inW : d0; /* the widget writes the day it was ticked */
       if (kind === 'R' && habitById(id)) { const i = q.r.findIndex(x => x.id === id && x.d === d); if (inW && (!inApp || d !== d0) && i < 0 && d >= far) q.r.push({ id, d }); else if (!inW && i >= 0) q.r.splice(i, 1); }
-      if (kind === 'B') { const i = q.b.indexOf(id); if (inW && !inApp && i < 0) q.b.push(id); else if (!inW && i >= 0) q.b.splice(i, 1); } // a tick taken back before the app saw it
     }
     if (JSON.stringify(q) !== was) { wkeep(q); wPlay(); }
     const fresh = wRows(); fresh[1] && (fresh[1][9] = new Date().toISOString()); await a.writeSheet(sh.id, { [WT]: fresh }); wLast = JSON.stringify(wRows());
   } catch (e) { console.warn('widget', e); } finally { wBusy = 0; }
 }
-subscribe(() => { clearTimeout(wT); wT = setTimeout(() => wSync(), 4000); });
+subscribe(() => { clearTimeout(wT); wT = setTimeout(() => wSync(), 4000); bq(); });
+function bq() { /* a Bounty ticked on the widget waits for its tab; a tick taken back there leaves the queue */ const q = wq(), t = ticks(), b = [...q.b.filter(id => t.includes(id)), ...t.filter(id => !q.b.includes(id))]; if (String(b) !== String(q.b)) { q.b = b; local.set('wq', q); wPlay(); } }
+bhooks.coins = t => eco()[level(t)]; bhooks.remind = t => { const r = reminderOf(t.id); return r ? `${ymd(r.time)} ${hm(r.time)}` : ''; };
 let wOn = 0; async function wPlay() { // the full mark, with its sound, coins and toast, once its tab is open
   if (wOn || (tab !== 1 && tab !== 2)) return; const q = wq(), l = tab === 1 ? q.r : q.b; if (!l.length) return; if (booting || W.hid || dlg.open || $('#splash')) return void setTimeout(wPlay, 900); wOn = 1;
   if (tab === 1) q.r = []; else q.b = []; wkeep(q);
