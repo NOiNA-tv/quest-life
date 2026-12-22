@@ -124,3 +124,31 @@ function strata(root) {
     const span = W - 34, z = still ? span * .3 : (t * 9) % (2 * span), x = Math.round(14 + (z < span ? z : 2 * span - z)), y = tops[3] + wob(3, x) - 2 + Math.round(Math.sin(t * 1.6) * 2); g.fillStyle = '#ffd84d';
     for (let v = -14; v < 9; v++) for (let u = -14; u < 15; u++) { const q = Math.hypot(u, v); if (q < 14 && N[(y + v + 64) & 31][(x + u + 64) & 31] < .5 - q / 30) g.fillRect(x + u, y + v, 1, 1); } g.fillStyle = '#7a3b1c'; g.fillRect(x - 2, y - 4, 5, 1); g.fillRect(x - 2, y + 3, 5, 1); g.fillRect(x, y - 6, 1, 2); g.fillStyle = '#fffbe0'; g.fillRect(x - 1, y - 3, 3, 6); };
 }
+
+/* ---------- the settings page: the same ground, a layer for each band, with small finds and slow lights ---------- */
+const BAND = { link: ['#1c0f3d', '#26d6f2', [['key', '#ffc93a', '#f28b38'], ['gem', '#3cc4dc', '#1c9db8', '#f1fdff']]], coins: ['#381452', '#ffc93a', [['coin', '#ffc93a', '#f28b38', '#fffbe0'], ['gem', '#ffc93a', '#f28b38', '#fffbe0'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]], cals: ['#152059', '#ff7ad9', [['gem', '#ff7ad9', '#a1418f', '#fff6ff'], ['shell', '#ff7ad9', '#a1418f']]], sound: ['#0b3552', '#8fe6f3', [['shell', '#8fe6f3', '#1c9db8'], ['pad', '#7fb4d8', '#173468', '#ff7ad9']]], look: ['#0a4442', '#5be0a8', [['gem', '#7be0a0', '#2f8f6a', '#f1fff6'], ['egg', '#c9f5dd', '#2f8f6a']]], trips: ['#1b4428', '#ffac80', [['shell', '#ffac80', '#b0582a'], ['cart', '#8a7ad0', '#5b3fc4', '#3cc4dc'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]] };
+const tint = (q, k) => q.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)));
+export function den(box) { // → draw(t)
+  const c = document.createElement('canvas'), l = document.createElement('canvas'), se = [...box.querySelectorAll('.bd')], ks = se.map(s => s.className.match(/bd-(\w+)/)[1]);
+  c.className = l.className = 'den'; c.setAttribute('aria-hidden', 'true'); l.setAttribute('aria-hidden', 'true'); box.prepend(c, l);
+  const LY = ks.map(k => BAND[k]).map(([b, a, f]) => { const q = QL.RGB(b); return [q, tint(q, .09), QL.RGB(a), tint(q, -.5), a, f]; });
+  let was = '', tops = [], spark = [], aura = [], last = -1;
+  const dig = () => {
+    const W = Math.ceil(box.clientWidth / 2), H = Math.ceil(box.clientHeight / 2), key = [W, H, ...se.map(s => s.offsetTop)].join(); if (key === was || !W) return; was = key; c.width = l.width = W; c.height = l.height = H;
+    tops = se.map((s, j) => (j ? Math.round(s.offsetTop / 2) - 20 : -20)); spark = []; const J = tops.length - 1, g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data, r = rng(9);
+    aura = se.map((s, j) => { const i = s.querySelector('.ico'), h = i.offsetParent; return [Math.round((s.offsetLeft + h.offsetLeft + i.offsetLeft + 21) / 2), Math.round((s.offsetTop + h.offsetTop + i.offsetTop + 21) / 2), LY[j][4], j * 1.7]; }); /* offsets, not screen boxes: the sheet may still be sliding in */
+    for (let x = 0; x < W; x++) { let j = 0; for (let y = 0; y < H; y++) { while (j < J && y >= tops[j + 1] + wob(j + 1, x)) j++; const [a, z, e, dk] = LY[j], top = tops[j] + wob(j, x), end = tops[j + 1] ?? H, u = (y - top) / (end - top), n = N[y & 31][x & 31], dy = y - top; let q = n < .55 * (1 - u) ** 1.6 ? z : a;
+      if (j && (dy < 2 || (dy < 10 && n > .3 + dy / 12))) q = e; const near = (tops[j + 1] ?? 1e6) + wob(j + 1, x) - y; if (near < 8 && n > .4 + near / 12) q = dk;
+      const side = Math.min(x, W - 1 - x); if (side < 6 && n > .5 + side / 10) q = dk; if (j === J && H - y < 10 && n > (H - y) / 10) q = dk;
+      const i = (y * W + x) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; } } g.putImageData(im, 0, 0);
+    for (let j = 1; j <= J; j++) { const F = LY[j][5]; F.forEach((f, i) => { const x = Math.round(8 + (i + .15 + r() * .5) * (W * .42) / F.length), y = tops[j] + 6 + Math.round(r() * 3) + wob(j, x); stamp(g, BUR[f[0]], x, y, f.slice(1), r() > .5); if (f[0] !== 'egg') spark.push([x + 2 + (r() * 3 | 0), y + 1 + (r() * 2 | 0), r() * 6]); }); for (let i = 0; i < 12; i++) { const x = r() * W | 0, y = tops[j] + 6 + r() * 12 | 0; g.fillStyle = r() > .5 ? '#ffffff1c' : '#0a062077'; g.fillRect(x, y, 2 + r() * 3, 1 + r() * 2); } }
+  };
+  return t => { // 12 frames a second: the finds twinkle, a light breathes behind each icon, a firefly wanders in each band
+    if (last >= 0 && t - last < 1 / 12 && was) return; last = t; dig(); const g = l.getContext('2d'), W = l.width; g.clearRect(0, 0, W, l.height); if (!tops.length) return;
+    aura.forEach(([x, y, col, p]) => { const R = 15 + (still ? 1 : Math.sin(t * 1.1 + p) * 3); g.fillStyle = col; g.globalAlpha = .2; /* a round, see-through pixel disc under the emoji, with a light that breathes around it */ for (let v = -11; v <= 11; v++) for (let u = -11; u <= 11; u++) if (Math.hypot(u + .5, v + .5) < 10.6) g.fillRect(x + u, y + v, 1, 1); g.globalAlpha = .55; for (let v = -11; v <= 11; v++) for (let u = -11; u <= 11; u++) { const q = Math.hypot(u + .5, v + .5); if (q < 10.6 && q >= 9.6) g.fillRect(x + u, y + v, 1, 1); } g.globalAlpha = 1; for (let v = -20; v <= 20; v++) for (let u = -20; u <= 20; u++) { const q = Math.hypot(u, v); if (q < R && q > 11.5 && N[(y + v + 64) & 31][(x + u + 64) & 31] < .7 * (1 - (q - 11.5) / (R - 11.5))) g.fillRect(x + u, y + v, 1, 1); } });
+    if (still) return;
+    spark.forEach(([x, y, p]) => { const f = ((t * .4 + p) % 3) * 8 | 0; if (f > 3) return; const s = [0, 1, 2, 1][f]; g.fillStyle = '#fffbe0'; g.fillRect(x - s, y, 2 * s + 1, 1); g.fillRect(x, y - s, 1, 2 * s + 1); });
+    for (let j = 0; j < tops.length; j++) { const top = Math.max(tops[j], 30) + 14, h = (tops[j + 1] ?? l.height) - top - 8; if (h < 20) continue; const k = j * 2.3, x = Math.round(W * (.5 + .4 * Math.sin(t * .13 + k))), y = Math.round(top + h * (.5 + .45 * Math.sin(t * .21 + k * 1.4))), on = .5 + .5 * Math.sin(t * 1.7 + k); g.fillStyle = LY[j][4];
+      for (let v = -5; v <= 5; v++) for (let u = -5; u <= 5; u++) { const q = Math.hypot(u, v); if (q < 5 && N[(y + v + 64) & 31][(x + u + 64) & 31] < (.55 - q / 9) * on) g.fillRect(x + u, y + v, 1, 1); } g.fillStyle = '#fffbe0'; g.fillRect(x, y, 1, 1); }
+  };
+}
