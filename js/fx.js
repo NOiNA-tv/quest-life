@@ -26,6 +26,7 @@ const SND = {
   undo() { [440, 349, 262].forEach((f, i) => tone(f, i * .1, .2, .12)); },
   hop() { tone(220, 0, .12, .12, 'square', 1.5); for (let i = 0; i < 7; i++) setTimeout(() => audio() && SND.clink(), 30 + i * 28 + Math.random() * 15); },
   tab() { tone(330, 0, .05, .06); tone(495, .05, .07, .06); },
+  magic() { [1319, 1568, 1976, 2349, 2637, 3136, 3951].forEach((f, i) => tone(f, i * .055, .55, .05, i % 2 ? 'sine' : 'triangle')); tone(660, 0, .9, .045, 'sine', 1.5); for (let i = 0; i < 10; i++) tone(3000 + Math.random() * 2500, .25 + i * .06 + Math.random() * .04, .08, .02, 'sine'); },
   sand() { for (let i = 0; i < 16; i++) tone(2600 + Math.random() * 2600, i * .045 + Math.random() * .03, .035, .022, 'triangle'); },
 };
 export const play = (k, ...a) => navigator.userActivation?.hasBeenActive !== false && audio() && SND[k](...a);
@@ -44,8 +45,12 @@ export function burst(id, n, el, delay = 0) {
     parts.push({ id, share, i, x: ox, y: oy, vx: (gx - ox) / (1.15 * JOY), vy: -330 - Math.random() * 260, gy: cap(oy - 150 + Math.random() * 260, 200, innerHeight - 24), t: -delay - i * .022 * JOY, s: Math.random(), w: .8 + Math.random() * .9, go: (1.75 + i * Math.min(.085, 1.5 / k)) * JOY }); }
 }
 let wiped = false;
+let glints = []; export function sparkle(el) { // a shower of pixel glints from an element, with a chime
+  play('magic'); if (still || !el) return; const a = el.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height * .42, C = ['#fffbe0', '#ffd84d', '#ff7ad9', '#8fe6f3', '#c9bdf8'];
+  for (let i = 0; i < 22; i++) { const r = Math.random() * Math.PI * 2, v = 60 + Math.random() * 150; glints.push({ x, y, vx: Math.cos(r) * v, vy: Math.sin(r) * v - 40, t: -Math.random() * .25, life: .7 + Math.random() * .5, c: C[i % C.length], s: 1 + (i % 3) }); } orbAt = now();
+}
 export function drawFx(dt, onLand) {
-  const T = now(), open = (T - W.seen) / OPEN, wiping = W.hid || open < 1; if (!parts.length && !pops.length && !wiping) { if (wiped) { g.clearRect(0, 0, cv.width, cv.height); wiped = false; } return; } wiped = true;
+  const T = now(), open = (T - W.seen) / OPEN, wiping = W.hid || open < 1; if (!parts.length && !pops.length && !glints.length && !wiping) { if (wiped) { g.clearRect(0, 0, cv.width, cv.height); wiped = false; } return; } wiped = true;
   const w = innerWidth, h = innerHeight; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.direction = 'ltr'; g.clearRect(0, 0, w, h); if (wiping) drawWipe(T, open);
   const b = $('#pile').getBoundingClientRect(), tx = b.left + b.width / 2, ty = b.top + b.height * .62, TR = ['#ff7ad9', '#3cc4dc'];
   parts = parts.filter(p => {
@@ -59,6 +64,7 @@ export function drawFx(dt, onLand) {
       if (q > .3) for (let i = 1; i < 5; i++) { g.fillStyle = TR[i & 1]; const z = i < 3 ? 4 : 2; g.fillRect(Math.round((X - (X - p.x) * i * 1.2) / 2) * 2, Math.round((Y - (Y - p.y) * i * 1.2) / 2) * 2, z, z); } p.x = X; p.y = Y; turn *= 1.5;
     } QL.blit(g, coin, turn, p.x, p.y, 23); return true; });
   onLand();
+  glints = glints.filter(p => { p.t += dt; if (p.t < 0) return true; if (p.t > p.life) return false; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .93; p.vy = p.vy * .93 - 30 * dt; const f = Math.floor(p.t * 14) % 4, s = [p.s, p.s + 1, p.s, 0][f] * 2, X = Math.round(p.x / 2) * 2, Y = Math.round(p.y / 2) * 2; if (!s) return true; g.fillStyle = p.c; g.fillRect(X - s, Y, 2 * s + 2, 2); g.fillRect(X, Y - s, 2, 2 * s + 2); if (s > 2) { g.fillStyle = '#ffffff'; g.fillRect(X, Y, 2, 2); } return true; }); // four-pointed glints that breathe as they drift
   pops = pops.filter(p => { p.t += dt; if (p.t < 0) return true; if (p.t > 1.5 * JOY) return false; const s = Math.floor(p.t * 14) / 14, y = p.y - 70 * Math.min(1, s * 2.2) - (s > .5 ? (s - .5) * 14 : 0); if (p.t > 1.2 * JOY && Math.floor(p.t * 16) % 2) return true; g.font = "64px 'Jersey 10'"; g.textAlign = 'center'; g.lineWidth = 10; g.lineJoin = 'miter'; g.strokeStyle = '#1c0f3d'; const x = cap(p.x, 60, w - 60); g.strokeText(p.s, x, y); g.fillStyle = Math.floor(s * 12) % 3 ? '#ffd84d' : '#ffffff'; g.fillText(p.s, x, y); return true; });
 }
 
@@ -74,11 +80,12 @@ function drawWipe(T, open) {
   for (let x = 0; x < w; x++) { const u = W.dir > 0 ? x / w : 1 - x / w, v = W.hid ? (k - u) / e : 1 - (k - u) / e; if (v <= 0) continue; for (let y = 0; y < h; y++) { const n = N[y & 31][x & 31]; if (v <= n) continue; const s = v + (N[(y + 13) & 31][(x + 7) & 31] - .5) * .34, z = INK[s < .5 ? 0 : s < .78 ? 1 : s < 1.08 ? 2 : 3], i = (y * w + x) * 4; d[i] = z[0]; d[i + 1] = z[1]; d[i + 2] = z[2]; d[i + 3] = 255; } }
   c.putImageData(im, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(wc, r.left, top, w * 2, h * 2);
 }
+const TRAIL = COL.map(c => { const q = QL.RGB(c); return [q, q.map(v => Math.round(v * .6))]; }); // Journey cyan, Rituals pink, Bounties yellow, as in the statistics
 const MAIN = { ind: null, from: 0, get at() { return W.at; } }; export const tabFrom = () => { MAIN.from = MAIN.ind; };
 export function drawBar(c, tab, t, s0 = MAIN) { // the marker, on the scene's own grid
   const w = Math.round(c.clientWidth / 2), h = Math.round(c.clientHeight / 2); if (!w) return; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-  const x = c.getContext('2d'), cw = w / 3, to = 2 - tab; if (s0.ind == null) s0.ind = s0.from = to; const from = s0.from, q = still ? 1 : cap((t - s0.at) / MOVE, 0, 1), z = q - 1, ind = s0.ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
-  const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = [...BAR.slice(0, 5), [196, 247, 255], [10, 104, 128]];
+  const x = c.getContext('2d'), cw = w / 3, to = 2 - tab, tr = s0 === MAIN && TRAIL[tab]; if (s0.ind == null) s0.ind = s0.from = to; const from = s0.from, q = still ? 1 : cap((t - s0.at) / MOVE, 0, 1), z = q - 1, ind = s0.ind = q < 1 ? from + (to - from) * (1 + 2.3 * z ** 3 + 1.3 * z ** 2) : to;
+  const sq = Math.round(Math.sin(q * Math.PI) * 3), x0 = Math.round(ind * cw) + 2 - sq * 3, x1 = Math.round((ind + 1) * cw) - 2 + sq * 3, y0 = 2 + sq, y1 = h - 2 - sq, tail = from * cw + cw / 2, a = Math.min(tail, x0), b = Math.max(tail, x1), gl = still ? -20 : (t % 5) * 90 - 20, im = x.createImageData(w, h), d = im.data, P = s0.pal || [...BAR.slice(0, 3), ...(tr || BAR.slice(3, 5)), [196, 247, 255], [10, 104, 128]];
   for (let y = y0; y < y1; y++) for (let i = Math.max(0, Math.floor(a)); i < Math.min(w, b); i++) { const n = N[y & 31][i & 31]; let k = -1;
     if (i >= x0 && i < x1) { if (Math.min(i - x0, x1 - 1 - i) + Math.min(y - y0, y1 - 1 - y) < 3) continue; const v = (y - y0) / (y1 - y0), s = Math.abs(i - x0 + y * .6 - gl); k = s < 5 && n > s / 5 ? 2 : (v - .45) * .95 > n ? 1 : 0; }
     else if (q < 1) { const far = i < x0 ? (i - a) / Math.max(1, x0 - a) : (b - i) / Math.max(1, b - x1); if (far * (1 - q * .6) > n) k = far > .55 + (n - .5) * .4 ? 3 : 4; }
@@ -86,13 +93,20 @@ export function drawBar(c, tab, t, s0 = MAIN) { // the marker, on the scene's ow
     if (k >= 0) { const j = (y * w + i) * 4; d[j] = P[k][0]; d[j + 1] = P[k][1]; d[j + 2] = P[k][2]; d[j + 3] = 255; } } x.putImageData(im, 0, 0);
 }
 
+/* ---------- small pixel icons, one path per colour ---------- */
+export const pxsvg = (rows, pal, cls = '') => { const by = {}; rows.forEach((r, y) => [...r].forEach((c, x) => { if (pal[c]) (by[c] ||= []).push(`M${x} ${y}h1v1h-1z`); })); return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(by).map(([c, d]) => `<path fill="${pal[c]}" d="${d.join('')}"/>`).join('')}</svg>`; };
+const CP = { o: '#2a0f3d', l: '#e0874a', d: '#b0582a', g: '#ffd84d', c: '#5fe0f0', w: '#e8fdff', b: '#7d3a1a', i: '#4a1d2e', y: '#ffe680', s: '#fffbe0' };
+export const CHEST = pxsvg(['..oooooooooo..', '.ollllllllllo.', 'odgddddddddgdo', 'oggggggggggggo', 'odgdddccdddgdo', 'ooooooccoooooo', 'odgddcwwcddgdo', 'odgdddccdddgdo', 'oggggggggggggo', 'odgddddddddgdo', 'obbbbbbbbbbbbo', '.oooooooooooo.'], CP, 'chest');
+export const CHEST_OPEN = pxsvg(['..oooooooooo..', '.oiiiiiiiiiio.', '.oiiiiiiiiiio.', 'oggggggggggggo', 'oyyysyyyyyyyyo', 'oyyyyyyysyyyyo', 'oggggggggggggo', 'odgddcwwcddgdo', 'odgdddccdddgdo', 'odgddddddddgdo', 'obbbbbbbbbbbbo', '.oooooooooooo.'], CP, 'chest');
+export const TROPHY = pxsvg(['..oooooooooo..', 'oooggggggsgooo', 'o.oggggggsgo.o', 'o.oggggggggo.o', '.ooggggggggoo.', '...oggggggo...', '....oggggo....', '.....oggo.....', '.....oggo.....', '....oddddo....', '...oddddddo...', '...oooooooo...'], { ...CP, d: '#f28b38' }, 'chest');
+
 /* ---------- the crystal ball over the days to come ---------- */
-const ORB = ['#2a1a66', '#5b3fc4', '#ff7ad9', '#8fe6f3'].map(QL.RGB), GOLD = ['#ffd84d', '#f28b38', '#7a3b1c'].map(QL.RGB);
+let orbAt = -9; const ORB = ['#2a1a66', '#5b3fc4', '#ff7ad9', '#8fe6f3'].map(QL.RGB), GOLD = ['#ffd84d', '#f28b38', '#7a3b1c'].map(QL.RGB);
 export function orb(c, t) {
-  const w = 34, h = 36, x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data; if (c.width !== w) { c.width = w; c.height = h; } if (still) t = 2; t = Math.floor(t * 12) / 12;
+  const w = 34, h = 36, x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data; if (c.width !== w) { c.width = w; c.height = h; } if (still) t = 2; const sh = cap(1 - (t - orbAt) / 1.1, 0, 1); t = Math.floor((t + sh * sh * 2.4) * 12) / 12;
   const put = (i, j, p) => { const k = (j * w + i) * 4; d[k] = p[0]; d[k + 1] = p[1]; d[k + 2] = p[2]; d[k + 3] = 255; };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const dx = i - 16.5, dy = j - 14.5, r = Math.hypot(dx, dy), n = N[j & 31][i & 31];
-    if (r < 13.6) { const v = (Math.sin(dx * .3 + t * .9 + Math.sin(dy * .28 + t * .6) * 1.7) + Math.sin(dy * .34 - t * .7 + Math.sin(dx * .22 - t * .5) * 1.5)) / 4 + .5, k = v * 3.3 - (r / 13.6) ** 4 * 1.6 + (n - .5) * .9; put(i, j, r > 12.6 ? ORB[1] : (Math.hypot(dx + 5, dy + 6) < 2.4 && n < .8) ? [255, 255, 255] : ORB[cap(Math.round(k), 0, 3)]); }
+    if (r < 13.6) { const v = (Math.sin(dx * .3 + t * .9 + Math.sin(dy * .28 + t * .6) * 1.7) + Math.sin(dy * .34 - t * .7 + Math.sin(dx * .22 - t * .5) * 1.5)) / 4 + .5, k = v * 3.3 - (r / 13.6) ** 4 * 1.6 + (n - .5) * .9 + sh * 1.2; put(i, j, r > 12.6 ? ORB[1] : (Math.hypot(dx + 5, dy + 6) < 2.4 && n < .8) ? [255, 255, 255] : ORB[cap(Math.round(k), 0, 3)]); }
     else if (j > 26 && j < 35 && Math.abs(dx) < 6 + (j - 26) * .7) put(i, j, j === 27 || n < .5 - Math.abs(dx) / 30 ? GOLD[0] : j > 32 ? GOLD[2] : GOLD[1]); }
   [[3, 5, 0], [30, 3, 1.3], [31, 22, 2.4], [2, 20, 3.1]].forEach(([i, j, p]) => { const f = Math.floor(((t * .6 + p) % 3) * 6); if (f < 3) { put(i, j, [255, 251, 224]); if (f === 1) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => put(i + a, j + b, [255, 216, 77])); } }); x.putImageData(im, 0, 0);
 }
@@ -118,6 +132,17 @@ const css = document.documentElement.style; css.setProperty('--edge', url(32, 48
   css.setProperty('--wave', url(32, 6, (x, y) => y >= surf(x) && '#000')); css.setProperty('--crest', url(32, 6, (x, y) => y === surf(x) && '#f4feff66')); const GL = (a, b) => url(32, 2, (x, y) => (y ? b : a).includes(x) ? '#ffffffd9' : 0); css.setProperty('--glint', GL([2, 3, 11, 20, 26], [7, 15, 16, 29])); css.setProperty('--glint2', GL([3, 12, 20, 21, 27], [7, 16, 24])); // the sun on the water, in two frames that twinkle
   const BUB = [[5, 4, 0], [22, 11, 1], [13, 20, 0], [27, 27, 0]]; css.setProperty('--bubble', url(32, 32, (x, y) => { for (const [bx, by, big] of BUB) { const dx = x - bx, dy = y - by; if (big ? Math.abs(dx) + Math.abs(dy) === 1 : !dx && !dy) return '#ffffff8c'; } return 0; })); // small bubbles rising through the water
   css.setProperty('--streak', url(32, 32, (x, y, n) => { for (const b of [9, 23]) if (y === Math.round(b + Math.sin((x + b * 2) / 32 * 2 * Math.PI) * 1.6) && n < .72) return '#ffffff3d'; return n < .05 ? '#ffffff30' : n > .96 && '#00000024'; })); css.setProperty('--dz-ink', url(32, 32, (x, y, n) => n < .72 && '#0a1446')); [.2, .38, .56, .74].forEach((v, i) => css.setProperty('--bd' + (i + 1), url(32, 32, (x, y, n) => n < v && '#0a0620'))); // a page's backdrop dissolves in, in four steps css.setProperty('--dz-wh', url(32, 32, (x, y, n) => n < .72 && '#ffffff')); { const S = ['....w....', '....w....', '...wyw...', '..wyyyw..', 'wwyyyyyww', '..wyyyw..', '...wyw...', '....w....', '....w....']; css.setProperty('--spark', url(9, 9, (x, y) => ({ w: '#ffffff', y: '#ffe680' })[S[y][x]])); } // the glint at the end of a shine
+  css.setProperty('--disc', pill(22)); css.setProperty('--disc24', pill(24)); { const S = ['......w', '.....ww', 'w...ww.', 'ww.ww..', '.www...', '..w....']; css.setProperty('--tick', url(7, 6, (x, y) => S[y][x] === 'w' && '#26d6f2')); } { const P = ['#3cc4dc', '#7be0a0', '#ffc93a', '#f28b38', '#ff7ad9', '#a98bff']; css.setProperty('--rbw', url(64, 2, (x, y) => { const u = x / 64 * P.length, i = Math.floor(u), n = N[(y * 11 + 5) & 31][x & 31]; return P[(u - i > n ? i + 1 : i) % P.length]; })); } // the digest bar: the app's colours in a ring, dithered from one to the next
+  { // old stone: moss, vines, cracks and grime for a quest left waiting
+    const M = ['#24572f', '#3f8a42', '#7cc45a', '#b8ec7a'], tau = Math.PI * 2;
+    [2, 4, 6].forEach((b, L) => css.setProperty('--moss' + (L + 1), url(32, 10, (x, y, n) => { const h = b + Math.round(Math.sin(x / 32 * tau) + Math.sin(x / 32 * 2 * tau + 1) * .8) + ([3, 11, 19, 27].includes(x) ? 1 : 0), d = y - (10 - h); if (d < 0) return 0; if (L === 2 && d === 0 && (x === 7 || x === 23)) return x === 7 ? '#ff7ad9' : '#ffc93a'; if (d === 0) return n < .3 ? 0 : n > .7 ? M[3] : M[2]; return d < 2 ? M[2 - (n > .6)] : n < .25 ? M[1] : M[0]; })));
+    css.setProperty('--vine', url(8, 32, (x, y) => { const c = 3 + Math.round(Math.sin(y / 32 * tau) * 1.5); if (x === c) return '#2f7a3a'; for (const [ly, s] of [[4, 1], [12, -1], [20, 1], [28, -1]]) { const lx = c + s * 2; if ((y === ly || y === ly + 1) && (x === lx || x === lx + s)) return y === ly ? '#7cc45a' : '#3f8a42'; } return 0; }));
+    css.setProperty('--vinet', url(32, 8, (x, y) => { const c = 1 + Math.round(Math.sin(x / 32 * tau)); if (y === c) return '#2f7a3a'; for (const [dx, len] of [[5, 4], [17, 6], [26, 3]]) { if (x === dx && y > c && y <= c + len) return '#2f7a3a'; if (y === c + len + 1 && (x === dx - 1 || x === dx + 1)) return '#7cc45a'; } return 0; }));
+    [.07, .14, .24].forEach((v, L) => css.setProperty('--grime' + (L + 1), url(32, 32, (x, y, n) => n < v && (n < v / 3 ? '#0b2a1a66' : '#2a4a2a40'))));
+    const crk = new Set(); { let x = 26, y = 0; for (let i = 0; i < 22; i++) { crk.add(x + ',' + y); y++; x += [0, -1, 1, 0, -1][i % 5]; if (i === 8) { let bx = x, by = y; for (let j = 0; j < 9; j++) { crk.add(bx + ',' + by); bx -= 1; by += j % 3 ? 0 : 1; } } } }
+    css.setProperty('--crack', url(40, 30, (x, y) => crk.has(x + ',' + y) ? '#06231acc' : crk.has((x - 1) + ',' + y) ? '#ffffff2e' : 0));
+    const SP = (l) => url(32, 32, (x, y) => l.some(([a, b]) => a === x && b === y) ? '#e4ffb8d9' : 0); css.setProperty('--sporea', SP([[5, 20], [18, 9], [27, 25]])); css.setProperty('--sporeb', SP([[6, 18], [17, 11], [26, 23], [12, 28]])); // spores that drift up a pixel, in two frames
+  }
   css.setProperty('--edge2', url(32, 48, (x, y, n) => n < 1 - y / 48 && '#000')); css.setProperty('--pill', pill(68)); css.setProperty('--glow', url(112, 75, (x, y, n) => { const a = 1 - Math.hypot((x - 55.5) / 50, (y - 56) / (y < 56 ? 46 : 19)); return n < Math.min(.7, a * 1.9) && '#000'; })); // a dithered pool behind the day's pile css.setProperty('--pill-in', pill(60));
 let vars = []; export function dress(kind, S) { // the coin and the colours in use
   coin = coinSheet(kind, 11); big = coinSheet(kind); QL.kind = kind; INK = S.ink.map(QL.RGB); BAR = S.bar.map(QL.RGB); vars.forEach(k => css.removeProperty(k)); vars = Object.keys(S.css); vars.forEach(k => css.setProperty(k, S.css[k]));

@@ -3,7 +3,7 @@
 /* global QL */
 import { esc, ymd, fromYmd, addDays, longDate, uid } from './util.js';
 import { L, put, drop, has, pref, setPref, dayRows, sum, total, spent, bought } from './ledger.js';
-import { still, play, boing, dress as paint, coinSheet } from './fx.js';
+import { still, play, boing, dress as paint, coinSheet, CHEST_OPEN } from './fx.js';
 
 export const SKINS = { // what can be worn; the first of each kind is the original and free
   coin: { n: 'עיצוב מטבע חדש', sub: 'כל עיצוב נקנה פעם אחת', c: 800, e: '🪙', l: { peng: 'פינגווין', ghost: 'רוח', heart: 'אפרסק', cat: 'חתול' } },
@@ -39,7 +39,7 @@ export function page(ctx, top = 0) {
   { const r = ripe().map(g => g.id).sort(), s = pref('shopSeen') || []; if (r.join() !== [...s].sort().join()) setPref('shopSeen', r); } // opening the shop is seeing them
   const w = wallet(), p = pace(ctx.day), sh = shields(), hist = [...bought()].sort((a, b) => b.t - a.t);
   const opts = k => Object.entries(SKINS[k].l).map(([v, n]) => { const o = owns(k, v), on = worn(k) === v; return `<button class="opt" data-k="${k}" data-v="${v}" aria-pressed="${on}"><canvas data-c="${k}:${v}"></canvas><b>${n}</b><small>${on ? 'בשימוש' : o ? 'להחליף' : `<bdi>${num(SKINS[k].c)}</bdi>`}</small></button>`; }).join('');
-  const guards = sh.filter(x => !x.s.d).map(x => `${esc(x.s.e)} ${esc(x.s.n)}`), $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לסטטיסטיקה">›</button><h2>חנות</h2>${ctx.X}</div>
+  const guards = sh.filter(x => !x.s.d).map(x => `${esc(x.s.e)} ${esc(x.s.n)}`), $$ = ctx.sheet(`<div class="hd shd"><h2>חנות</h2><button class="toshop open" data-back aria-label="סגירת החנות, חזרה לסטטיסטיקה"><span>${CHEST_OPEN}</span></button></div>
 <div class="purse"><canvas data-c="pile"></canvas><div><b><bdi>${num(w)}</bdi></b><small>בארנק${spent() ? ` · נאספו <bdi>${num(total())}</bdi>` : ''}</small></div></div>
 <h3>באפליקציה</h3>${row(SHIELD, w, p, 'data-c="shield"', `<small>מכסה עוד יום אחד שהוחמץ</small>${guards.length ? `<small class="grd">שומר על ${guards.join(', ')}</small>` : ''}`)}
 ${Object.entries(SKINS).map(([k, s]) => `<div class="skin"><h4>${s.n}<small>${s.sub}</small></h4><div class="opts">${opts(k)}</div></div>`).join('')}

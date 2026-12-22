@@ -28,7 +28,7 @@ export const MILE = Object.fromEntries(Object.entries({
   charged: ['All Charged', 'אף טקס תקופתי לא מחכה, כשיש לפחות שלושה', '', 50, 'hex', 'battery', 'gold', 'time'],
   back: ['Welcome Back', 'חזרה לטקס אחרי יותר משבועיים', '', 40, 'round', 'heart', 'green', 'time'],
   respawn: ['Respawn', 'שלושה קווסטים ביום אחד, אחרי יומיים ריקים או יותר', '', 40, 'shield', 'respawn', 'violet', 'time'],
-  ghost: ['Ghostbuster', 'משימה שחיכתה יותר משבועיים', '', 60, 'round', 'ghost', 'silver', 'time'],
+  ghost: ['Ghostbuster', 'משימה שחיכתה שלושה שבועות או יותר', '', 60, 'round', 'ghost', 'silver', 'time'],
   storm: ['Storm Rider', 'אירוע עם מיקום ביום גשום', 'sky', 30, 'shield', 'storm', 'cyan', 'time'],
   boss: ['Boss Rush', 'שלושה קווסטים קשים באותו שבוע', 'full', 60, 'hex', 'boss', 'pink', 'road'],
   balance: ['Balance', 'שבוע שבו כל טאב הביא לפחות חמישית', '', 100, 'round', 'scale', 'green', 'road'],
