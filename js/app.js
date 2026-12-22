@@ -88,6 +88,39 @@ function collect() { // events that ended pay when the tab opens
 const wet = e => { const w = [wx?.today, wx?.tomorrow].find(x => x?.date === evDay(e)); if (w?.rainMm >= 1 && evDay(e) === key() && e.location && !/https?:|zoom|meet\b/i.test(e.location)) happen('storm', evId(e), key(), split(e.title, '📅').n); };
 function skipEvent(e) { const s = split(e.title, '📅'), id = evId(e); if (has(id)) refund(id, '↩', 'לא הייתי', s.n); else award({ id, day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c: eventCoins(eco(), e) }, document.querySelector(`[data-id="${CSS.escape(id)}"]`), 'בכל זאת הייתי!'); if (has(id)) { wet(e); tally(); } }
 
+/* ---------- home-screen widgets: a 'widget' tab in the coins sheet. A tick there waits here, then plays on its own tab ---------- */
+const WT = 'widget', WH = ['סוג', 'מזהה', 'אימוג׳י', 'שם', 'פרטים', 'מטבעות', 'באפליקציה', 'בוידג׳ט', 'יום', 'עודכן'];
+const wq = () => local.get('wq') || { r: [], b: [] }, wkeep = q => { local.set('wq', q); emit(); }, nap = ms => new Promise(r => setTimeout(r, ms));
+function wRows() {
+  const k = key(), q = wq(), out = [WH];
+  for (const h of rituals()) { const v = valueOn(h, day); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? '1' : '', q.r.find(x => x.id === h.id)?.d || '', k]); }
+  for (const t of bounties().now.slice(0, 40)) { const s = split(t.title, '📝'), r = reminderOf(t.id); out.push(['B', t.id, s.e, s.n, r && ymd(r.time) === k ? `⏰ ${hm(r.time)}` : t.due && t.due < k ? 'באיחור' : '', eco()[level(t)], doneAt(t) ? '1' : '', q.b.includes(t.id) ? '1' : '', k]); }
+  return out;
+}
+let wBusy = 0, wLast = '', wT = 0;
+async function wSync(pull) { // pull: read the ticks first; else only when what the widget shows has changed
+  if (state.mode !== 'live' || !H.known || wBusy) return; const sh = local.get('sheet'); if (!sh) return;
+  const rows = wRows(), s = JSON.stringify(rows); if (!pull && s === wLast) return; wBusy = 1;
+  try {
+    const a = api(); if (!wLast) await a.ensureTabs(sh.id, [WT]); const t = (await a.readSheet(sh.id, [WT]))[WT] || [], q = wq(), was = JSON.stringify(q), far = ymd(addDays(day, -2));
+    for (const [kind, id, , , , , inApp, inW, d0] of t.slice(1)) { const d = /^\d{4}-\d\d-\d\d$/.test(inW) ? inW : d0; /* the widget writes the day it was ticked */
+      if (kind === 'R' && habitById(id)) { const i = q.r.findIndex(x => x.id === id && x.d === d); if (inW && (!inApp || d !== d0) && i < 0 && d >= far) q.r.push({ id, d }); else if (!inW && i >= 0) q.r.splice(i, 1); }
+      if (kind === 'B') { const i = q.b.indexOf(id); if (inW && !inApp && i < 0) q.b.push(id); else if (!inW && i >= 0) q.b.splice(i, 1); } // a tick taken back before the app saw it
+    }
+    if (JSON.stringify(q) !== was) { wkeep(q); wPlay(); }
+    const fresh = wRows(); fresh[1] && (fresh[1][9] = new Date().toISOString()); await a.writeSheet(sh.id, { [WT]: fresh }); wLast = JSON.stringify(wRows());
+  } catch (e) { console.warn('widget', e); } finally { wBusy = 0; }
+}
+subscribe(() => { clearTimeout(wT); wT = setTimeout(() => wSync(), 4000); });
+let wOn = 0; async function wPlay() { // the full mark, with its sound, coins and toast, once its tab is open
+  if (wOn || (tab !== 1 && tab !== 2)) return; const q = wq(), l = tab === 1 ? q.r : q.b; if (!l.length) return; if (booting || W.hid || dlg.open || $('#splash')) return void setTimeout(wPlay, 900); wOn = 1;
+  if (tab === 1) q.r = []; else q.b = []; wkeep(q);
+  try { for (const x of l) { await nap(450);
+    if (tab === 1) { const d = fromYmd(x.d), g = daysBetween(d, day), h = habitById(x.id); if (!h || g < 0 || g > 2 || valueOn(h, d)) continue; const was = ago; ago = g; const p = markHabit(h, g ? null : document.querySelector(`#pane [data-id="${CSS.escape(h.id)}"]`)); ago = was; await p; }
+    else { const t = allTaskRoots().find(y => y.id === x); if (t && !doneAt(t)) await markTask(t, document.querySelector(`#pane [data-id="${CSS.escape(t.id)}"]`)); } } }
+  finally { wOn = 0; }
+}
+
 /* ---------- milestones ---------- */
 let news = []; // given, and waiting for their moment on screen; until then their coins are not on the pile
 const env = () => ({ rituals, days: id => { let n = 0; for (const k in H.log) if (H.log[k] > 0 && k.endsWith('|' + id) && k.length === id.length + 11) n++; return n; }, hard: r => (r.k === 1 && r.id.startsWith('h|') ? pref('lvl:h:' + r.id.split('|')[2]) === 'hard' : r.c >= eco().hard), start: Object.values(L.rows).reduce((a, r) => (!r.x && r.k < 4 && r.day < a ? r.day : a), key()) });
@@ -192,7 +225,7 @@ const tallies = [], STAR = '<svg class="star" viewBox="0 0 7 7" aria-hidden="tru
 $('#tabs').insertAdjacentHTML('beforeend', NAMES.map((n, i) => `<button role="tab" id="tab${i}" aria-controls="pane" data-i="${i}">${n}<small></small></button>`).join(''));
 function render() {
   const e = evs().filter(paying), h = rituals(), b = bounties().now, cnt = [[e.filter(x => x.end <= new Date()).length, e.length], (p => p?.n ? [doneN(), p.n] : [doneN()])(todayPlan()), [b.filter(doneAt).length, b.length]], w = state.mode === 'away' ? 0 : waiting().length;
-  document.querySelectorAll('#tabs button').forEach((x, i) => { const s = cnt[i].join('/'), clr = cnt[i][1] > 0 && cnt[i][0] >= cnt[i][1], ov = clr && cnt[i][0] > cnt[i][1], was = tallies[i]?.ok && tallies[i], bdg = i === 0 && w && tab ? w : 0; tallies[i] = { s, clr, ok: !state.loading }; /* what arrives with the first sync is not news */ if (x.dataset.k !== `${s}|${clr}|${bdg}`) { x.dataset.k = `${s}|${clr}|${bdg}`; x.innerHTML = `${NAMES[i]}<small class="${was && was.s !== s ? 'up' : ''} ${clr ? 'clr' : ''} ${clr && was && !was.clr ? 'new' : ''} ${ov ? 'ov' : ''} ${ov && was && was.s !== s ? 'bonus' : ''}">${clr ? STAR : ''}${s}</small>${bdg ? `<em aria-label="${w === 1 ? 'אירוע אחד מחכה' : `${w} אירועים מחכים`} לאיסוף">${w}</em>` : ''}`; } /* an unchanged tab keeps its element, so a tick or a star already playing is not cut short */ x.setAttribute('aria-selected', i === tab); x.tabIndex = i === tab ? 0 : -1; }); $('#pane').setAttribute('aria-labelledby', 'tab' + tab);
+  document.querySelectorAll('#tabs button').forEach((x, i) => { const s = cnt[i].join('/'), clr = cnt[i][1] > 0 && cnt[i][0] >= cnt[i][1], ov = clr && cnt[i][0] > cnt[i][1], was = tallies[i]?.ok && tallies[i], bdg = i === 0 ? (w && tab ? w : 0) : i !== tab ? wq()[i === 1 ? 'r' : 'b'].length : 0; tallies[i] = { s, clr, ok: !state.loading }; /* what arrives with the first sync is not news */ if (x.dataset.k !== `${s}|${clr}|${bdg}`) { x.dataset.k = `${s}|${clr}|${bdg}`; x.innerHTML = `${NAMES[i]}<small class="${was && was.s !== s ? 'up' : ''} ${clr ? 'clr' : ''} ${clr && was && !was.clr ? 'new' : ''} ${ov ? 'ov' : ''} ${ov && was && was.s !== s ? 'bonus' : ''}">${clr ? STAR : ''}${s}</small>${bdg ? `<em aria-label="${i ? (bdg === 1 ? 'סימון אחד מהווידג׳ט מחכה' : `${bdg} סימונים מהווידג׳ט מחכים`) : w === 1 ? 'אירוע אחד מחכה לאיסוף' : `${w} אירועים מחכים לאיסוף`}">${bdg}</em>` : ''}`; } /* an unchanged tab keeps its element, so a tick or a star already playing is not cut short */ x.setAttribute('aria-selected', i === tab); x.tabIndex = i === tab ? 0 : -1; }); $('#pane').setAttribute('aria-labelledby', 'tab' + tab);
   wear(); tempt(); const html = panes(); if (html !== pane && !W.hid && !drag) { pane = html; const f = document.activeElement?.closest?.('#pane [data-h],#pane [data-t]')?.parentElement.dataset.id; $('#pane').innerHTML = html; fit(); if (popped) { document.querySelector(`#pane [data-id="${CSS.escape(popped)}"]`)?.classList.add('pop'); popped = null; } if (f) document.querySelector(`#pane [data-id="${CSS.escape(f)}"] button`)?.focus({ preventScroll: true }); }
   $('#dn').textContent = dayName(day); $('#dd').textContent = longDate(day); next(); light(); alarm();
   const p = dig?.n ? Math.round(dig.r / dig.n * 100) : 0; $('#digb i').style.width = p + '%'; $('#digb').setAttribute('aria-valuenow', p); $('#digl').hidden = !dig?.n; $('#digl').classList.toggle('done', p === 100); $('#diga>span').textContent = p === 100 ? '✓' : '¶'; $('#digl>bdi').textContent = dig?.n ? `${dig.r}/${dig.n}` : ''; if (!demo()) $('#diga').href = DIGEST_URL;
@@ -253,7 +286,7 @@ let noteOf = null; function notes(t, b) { const el = $('#ntip'); if (noteOf === 
 addEventListener('pointerdown', e => { if (isUp($('#wxt')) && !e.target.closest('#wx,#wxt')) wxTip(false); if (isUp($('#ntip')) && !e.target.closest('.nt,#ntip')) tip($('#ntip'), false); }); addEventListener('scroll', () => isUp($('#ntip')) && tip($('#ntip'), false), { passive: true }); addEventListener('keydown', e => { if (e.key === 'Escape') hush(); });
 
 /* ---------- taps ---------- */
-const go = (i, then) => { if (i === tab || W.hid) return; const d = i > tab ? 1 : -1; hush(); tabFrom(); tab = i; editing = false; ago = 0; document.querySelectorAll('#tabs button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); wipe(d, () => { W.hid = 0; render(); if (i === 0) collect(); then?.(); }); };
+const go = (i, then) => { if (i === tab || W.hid) return; const d = i > tab ? 1 : -1; hush(); tabFrom(); tab = i; editing = false; ago = 0; document.querySelectorAll('#tabs button').forEach((b, j) => b.setAttribute('aria-selected', j === i)); wipe(d, () => { W.hid = 0; render(); if (i === 0) collect(); else wPlay(); then?.(); }); };
 $('#tabs').onclick = e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); };
 $('#tabs').onkeydown = e => { const d = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; if (d && NAMES[tab + d]) { go(tab + d); document.querySelectorAll('#tabs button')[tab].focus(); } };
 let held = 0, hold; const task = id => allTaskRoots().find(t => t.id === id);
@@ -419,14 +452,14 @@ function frame(ms) {
 let sp0 = 0, spEnd = 0; function splash(ms) { const c = $('#splash'); if (!c) return false; sp0 ||= ms; if (still) { c.remove(); return false; } const t = (ms - sp0) / 1000; if (t < 2.5) { QL.splash(c, t * 1.5, { look: 'dither', px: 2, dither: 'blue', check: true, more: true, gap: 8 }); return true; } if (!spEnd) { spEnd = ms; c.classList.add('out'); } if (ms - spEnd > 300) { c.remove(); emit(); } return false; }
 if ($('#splash')) $('#splash').onclick = () => { if (sp0) sp0 = performance.now() - 2600; };
 
-async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); guardian(); tally(demo() ? 45 : 0); digest().catch(() => {}); }
+async function load() { ready = loadHabits().finally(() => { ready = null; }); await Promise.all([ready, sync()]); const c0 = String(offCals()); calendars(); if (String(offCals()) !== c0) await refresh(); reconcile(); guardian(); tally(demo() ? 45 : 0); digest().catch(() => {}); wSync(true); }
 async function boot() {
   sound.v = local.get('vol') ?? .5; document.fonts?.load('700 8px Silkscreen', 'QUEST LIFE').catch(() => {}); document.fonts?.load("60px 'Jersey 10'", '+1').catch(() => {});
   let raf = 0; subscribe(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); }); state.day = day; requestAnimationFrame(frame);
   if (back?.error && back.error !== 'state_mismatch') console.warn('google', back.error);
   weather().then(w => { wx = w; light(); }).catch(() => {});
   const first = init(); open(); calendars(); if (state.mode !== 'away' && state.mode !== 'demo' && !local.get('start')) local.set('start', key()); await first;
-  if (demo()) { (await import('./sample.js')).fill(day, L, H); recount(); } await load(); render(); booting = false; shown = pile.amount;
+  if (demo()) { (await import('./sample.js')).fill(day, L, H); recount(); } await load(); render(); booting = false; shown = pile.amount; wPlay();
 }
 // a copy on the phone: opens at once, works without a network, and replaces itself when a new version is ready
 if ('serviceWorker' in navigator && (!/^(localhost|127\.)/.test(location.hostname) || local.get('sw'))) {
