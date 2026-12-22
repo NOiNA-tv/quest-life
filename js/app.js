@@ -407,7 +407,7 @@ function calendars() { const h = pref('hideCals'); if (h) state.settings.hiddenC
 
 /* ---------- time ---------- */
 let shown = 0, carry = 0; function land() { const v = sum(dayRows(key())) - flying() - pending(); if (v !== pile.amount) { const up = pile.set(Math.max(0, v), now(), booting); if (up && !booting) play('stage'); } }
-let booting = true, prev = performance.now(), acc = 1, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe($('#hero'));
+let booting = true, prev = performance.now(), acc = 1, seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; }).observe($('#hero')); addEventListener('scroll', () => { if (still) return; const y = Math.round(Math.min(Math.max(scrollY, 0), $('#hero').offsetHeight) * .5), k = $('#sky').style; k.transform = y ? `translateY(${y}px)` : ''; k.clipPath = y ? `inset(0 0 ${y}px 0)` : ''; }, { passive: true }); /* parallax: the illustration scrolls at half speed, clipped to the header */
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(.05, (ms - prev) / 1000), t = now(); prev = ms; if (!still) { spin += dt * .55; sky += dt * 2; } acc += dt; const tick = acc >= 1 / 12; if (tick) acc = 0;
   if (splash(ms)) return; if (staging()) { if (tick) drawStage(t, LOOK, sky); return; } if (tick && medal && $('#toast canvas')) QL.badge($('#toast canvas'), medal, t); live?.(t); if (dlg.open && !flying()) return;
