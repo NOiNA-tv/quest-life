@@ -5,7 +5,8 @@ import { esc, ymd, fromYmd, addDays, daysBetween, dayName, longDate } from './ut
 import { L, local, dayRows, sum, total } from './ledger.js';
 import { ripe, fresh } from './shop.js';
 import { MILE, keyOf, nextMaster, off } from './miles.js';
-import { still, boing, cap, now, COL, SRC, play, drawBar, dots, spinCoin, CHEST, TROPHY } from './fx.js';
+import { still, boing, cap, now, COL, SRC, play, drawBar, dots, spinCoin } from './fx.js';
+import { wild, totem } from './wild.js';
 
 const PER = { w: ['שבוע', 7, 'מאותם ימים בשבוע שעבר', 'השבוע'], m: ['חודש', 31, 'מאותם ימים בחודש שעבר', 'החודש'], q: ['רבעון', 91, '', 'ב־13 השבועות האחרונים'] }, HL = [...'אבגדהוש'];
 const CR4 = COL.map(QL.RGB), N = QL.TH.blue, num = n => n.toLocaleString('en-US'), hh = h => String(h % 24).padStart(2, '0') + ':00', times = n => (n === 1 ? 'יום אחד' : `${n} ימים`);
@@ -13,7 +14,7 @@ const byK = d => { const b = [0, 0, 0, 0, 0]; d.forEach(e => { b[e.k] += e.c; })
 const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 let per = 'm'; // remembered while the app is open
 
-export const html = X => `<div class="sth"><canvas id="sts" aria-hidden="true"></canvas><div class="sbar"><button id="toshop" class="toshop"><span>${CHEST}</span></button><button id="tomiles" class="tomiles" aria-label="אבני דרך"><span>${TROPHY}</span></button>${X}</div><div class="t"><canvas id="stc" width="66" height="66"></canvas><span id="stn">0</span></div><div class="tl" id="tl" tabindex="0" aria-label="שבועיים אחורה, ערימה לכל יום"></div></div>
+export const html = X => `<div class="sth"><canvas id="sts" aria-hidden="true"></canvas><canvas id="totem" aria-hidden="true"></canvas><div class="sbar"></div><div class="t"><canvas id="stc" width="66" height="66"></canvas><span id="stn">0</span></div><div class="tl" id="tl" tabindex="0" aria-label="שבועיים אחורה, ערימה לכל יום"></div></div>
 <div class="stb" id="stb"><canvas id="strata" aria-hidden="true"></canvas><canvas id="life" aria-hidden="true"></canvas>
 <section class="first"><div class="pers" id="pers" role="tablist" aria-label="טווח הזמן"><canvas aria-hidden="true"></canvas>${Object.entries(PER).map(([k, [n]]) => `<button role="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="sumr" id="sumr" aria-live="polite"></div></section>
 <section><div class="hh"><h3>הימים שלך</h3><button id="mixb" role="switch" aria-label="סידור הצבעים בשכבות"><canvas width="17" height="17"></canvas><canvas width="17" height="17"></canvas></button></div><div id="hwrap"><div class="wk" id="wk"></div><canvas id="heat" role="img" aria-label="מפת הימים: צבע לפי סוג הקווסט, צפיפות לפי כמות המטבעות"></canvas></div><div id="hcap" aria-live="polite"></div></section>
@@ -35,7 +36,7 @@ export function mount(root, { day, dig, look, back, onDay, onShop, onMiles, env 
   const rits = new Map(); span(0, Math.max(age, 100)).forEach(e => { if (e.k === 1 && !rits.has(e.n)) rits.set(e.n, e.e); });
   $('.t').classList.toggle('long', all >= 1e4); $('#rday').textContent = num(best); $('#rweek').textContent = num(week); $('#tov').textContent = num(vault - all);
 
-  { const n = ripe().length, b = $('#toshop'); const f = fresh().length; if (f) { b.classList.add('new'); b.querySelector('span').insertAdjacentHTML('beforeend', '<em>חדש בחנות</em>'); } if (n) b.insertAdjacentHTML('beforeend', `<b>${n}</b>`); b.setAttribute('aria-label', (f ? 'חדש בחנות. ' : '') + (n === 1 ? 'חנות, אפשר לקנות פרס אחד' : n ? `חנות, אפשר לקנות ${n} פרסים` : 'חנות')); b.onclick = onShop; }
+  const $b = s => root.parentElement.querySelector(s); { const n = ripe().length, b = $b('#toshop'); const f = fresh().length; b.classList.remove('new'); b.querySelectorAll('em,:scope>b').forEach(x => x.remove()); if (f) { b.classList.add('new'); b.querySelector('span').insertAdjacentHTML('beforeend', '<em>חדש בחנות</em>'); } if (n) b.insertAdjacentHTML('beforeend', `<b>${n}</b>`); b.setAttribute('aria-label', (f ? 'חדש בחנות. ' : '') + (n === 1 ? 'חנות, אפשר לקנות פרס אחד' : n ? `חנות, אפשר לקנות ${n} פרסים` : 'חנות')); b.onclick = onShop; }
 
   /* the strip of piles */
   const DN = ['היום', 'אתמול', 'שלשום']; $('#tl').innerHTML = Array.from({ length: Math.min(14, age) }, (_, i) => `<button data-d="${i}"><canvas></canvas><b>${num(sums[i])}</b><small>${DN[i] || `${dateOf(i).getDate()}.${dateOf(i).getMonth() + 1}`}</small></button>`).join('');
@@ -66,8 +67,8 @@ export function mount(root, { day, dig, look, back, onDay, onShop, onMiles, env 
     if (per === 'w') for (let c = 0; c < 7; c++) put(wd - c, c, 0); else if (per === 'm') { const fw = (day.getDay() - (day.getDate() - 1) % 7 + 7) % 7; for (let d = 1; d <= dim(); d++) { const at = fw + d - 1; put(day.getDate() - d, at % 7, Math.floor(at / 7)); } } else for (let c = 0; c < (q ? cols : rows); c++) for (let d = 0; d < 7; d++) { const i = ((q ? cols : rows) - 1 - c) * 7 + wd - d; if (q) put(i, c, d); else put(i, d, c); }
   };
   $('#heat').onclick = e => { const c = e.currentTarget, r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * c.width, y = (e.clientY - r.top) / r.height * c.height, z = cells.find(q => x >= q.x - 1 && x <= q.x + q.w + 1 && y >= q.y - 1 && y <= q.y + q.h + 1); if (z && z.i >= 0) pick(z.i); };
-  root.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { const i = +b.dataset.d, go = () => b.isConnected && onDay(ymd(dateOf(i)), { sel, top: root.parentElement.scrollTop }); if (!b.closest('#tl') || still || !sums[i]) return go(); boing(piles[i]); setTimeout(go, 230); } }); $('#allm').onclick = $('#tomiles').onclick = () => onMiles({ sel, top: root.parentElement.scrollTop });
-  const PB = { ind: null, from: 0, at: -9, pal: ['#b49cff', '#8467ea', '#fffbe0', '#ff7ad9', '#a98bff', '#e6dcff', '#3a2580'].map(QL.RGB) }; // the page's own violet $('#pers').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === per) return; per = b.dataset.k; PB.from = PB.ind; PB.at = now(); play('tab'); period(); };
+  root.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { const i = +b.dataset.d, go = () => b.isConnected && onDay(ymd(dateOf(i)), { sel, top: root.parentElement.scrollTop }); if (!b.closest('#tl') || still || !sums[i]) return go(); boing(piles[i]); setTimeout(go, 230); } }); $('#allm').onclick = $b('#tomiles').onclick = () => onMiles({ sel, top: root.parentElement.scrollTop }); $b('#tomiles').setAttribute('aria-label', 'אבני דרך');
+  const PB = { ind: null, from: 0, at: -9, pal: ['#b49cff', '#8467ea', '#fffbe0', '#ff7ad9', '#a98bff', '#e6dcff', '#3a2580'].map(QL.RGB) }; /* the page's own violet */ $('#pers').onclick = e => { const b = e.target.closest('[data-k]'); if (!b || b.dataset.k === per) return; per = b.dataset.k; PB.from = PB.ind; PB.at = now(); play('tab'); period(); };
 
   /* mixed or layered, like sand */
   let mix = local.get('mix') || 0, mixAt = -9; const mb = $('#mixb'), ui = () => mb.setAttribute('aria-checked', !!mix);
@@ -92,7 +93,7 @@ export function mount(root, { day, dig, look, back, onDay, onShop, onMiles, env 
     piles.forEach(p => p.hopping(t) && p.draw(t)); // a tapped heap moves at the full frame rate
     const fast = t - mixAt < 1.2 || t - pt < .8 || t - PB.at < .4; if (!fast && t - last < 1 / 12) return; const tick = t - last >= 1 / 12; if (tick) last = t;
     if (vis($('#pers'))) drawBar($('#pers canvas'), keys.indexOf(per), t, PB); if (vis($('#heat'))) heat(t); if (!tick) return; ground(t);
-    if (vis($('.sth'))) { const e = cap((t - t0) / 1.8, 0, 1); num1.textContent = num(Math.round(all * (still ? 1 : 1 - (1 - Math.floor(e * 24) / 24) ** 3))); spinCoin($('#stc'), still ? 0 : t * .55, 66); piles.forEach(p => { const b = p.cv.getBoundingClientRect(); if (b.right > 0 && b.left < innerWidth) p.draw(t); }); QL.drawScene(sc, { ...look, time: 'night', weather: look.sky === 'snow' ? 'snow' : 'sun' }, sky, { cssW: sc.clientWidth, cssH: sc.clientHeight, ground: .93, calmTo: .4 }); }
+    if (vis($('.sth'))) { const e = cap((t - t0) / 1.8, 0, 1); num1.textContent = num(Math.round(all * (still ? 1 : 1 - (1 - Math.floor(e * 24) / 24) ** 3))); spinCoin($('#stc'), still ? 0 : t * .55, 66); totem($('#totem'), all, t, wild.tot); piles.forEach(p => { const b = p.cv.getBoundingClientRect(); if (b.right > 0 && b.left < innerWidth) p.draw(t); }); QL.drawScene(sc, { ...look, time: 'night', weather: look.sky === 'snow' ? 'snow' : 'sun' }, sky, { cssW: sc.clientWidth, cssH: sc.clientHeight, ground: .93, calmTo: .4 }); }
     if (won.length && vis($('#ms'))) won.forEach((c, i) => QL.badge(c, MILE[c.dataset.m], t + i * .7)); if (vis($('#srcb'))) { strip($('#srcb'), A.k); if (A.old) strip($('#srcp'), A.old); }
     if (vis($('#pod'))) { let j = 0; const cv = $all('.cup'); ['silver', 'gold', 'bronze'].forEach((m, i) => { if (A.cup[i]) QL.cup(cv[j++], m, A.cup[i].e, t + i * 1.3); }); }
     if (vis($('.rec'))) ['legend', 'week', 'vault'].forEach((m, i) => QL.badge($all('.rb')[i], MILE[m], t + i)); if (vis($('#clk'))) clock(t);
@@ -128,7 +129,7 @@ function strata(root) {
 }
 
 /* ---------- the settings page: the same ground, a layer for each band, with small finds and slow lights ---------- */
-const BAND = { link: ['#1c0f3d', '#26d6f2', [['key', '#ffc93a', '#f28b38'], ['gem', '#3cc4dc', '#1c9db8', '#f1fdff']]], coins: ['#381452', '#ffc93a', [['coin', '#ffc93a', '#f28b38', '#fffbe0'], ['gem', '#ffc93a', '#f28b38', '#fffbe0'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]], cals: ['#152059', '#ff7ad9', [['gem', '#ff7ad9', '#a1418f', '#fff6ff'], ['shell', '#ff7ad9', '#a1418f']]], sound: ['#0b3552', '#8fe6f3', [['shell', '#8fe6f3', '#1c9db8'], ['pad', '#7fb4d8', '#173468', '#ff7ad9']]], look: ['#0a4442', '#5be0a8', [['gem', '#7be0a0', '#2f8f6a', '#f1fff6'], ['egg', '#c9f5dd', '#2f8f6a']]], trips: ['#1b4428', '#ffac80', [['shell', '#ffac80', '#b0582a'], ['cart', '#8a7ad0', '#5b3fc4', '#3cc4dc'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]] };
+const BAND = { link: ['#1c0f3d', '#26d6f2', [['key', '#ffc93a', '#f28b38'], ['gem', '#3cc4dc', '#1c9db8', '#f1fdff']]], coins: ['#381452', '#ffc93a', [['coin', '#ffc93a', '#f28b38', '#fffbe0'], ['gem', '#ffc93a', '#f28b38', '#fffbe0'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]], cals: ['#152059', '#ff7ad9', [['gem', '#ff7ad9', '#a1418f', '#fff6ff'], ['shell', '#ff7ad9', '#a1418f']]], sound: ['#0b3552', '#8fe6f3', [['shell', '#8fe6f3', '#1c9db8'], ['pad', '#7fb4d8', '#173468', '#ff7ad9']]], fun: ['#2a0f3d', '#ff7ad9', [['gem', '#ff7ad9', '#a1418f', '#fff6ff'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]], look: ['#0a4442', '#5be0a8', [['gem', '#7be0a0', '#2f8f6a', '#f1fff6'], ['egg', '#c9f5dd', '#2f8f6a']]], trips: ['#1b4428', '#ffac80', [['shell', '#ffac80', '#b0582a'], ['cart', '#8a7ad0', '#5b3fc4', '#3cc4dc'], ['coin', '#ffc93a', '#f28b38', '#fffbe0']]] };
 const tint = (q, k) => q.map(v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)));
 export function den(box) { // → draw(t)
   const c = document.createElement('canvas'), l = document.createElement('canvas'), se = [...box.querySelectorAll('.bd')], ks = se.map(s => s.className.match(/bd-(\w+)/)[1]);

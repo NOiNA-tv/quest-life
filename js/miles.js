@@ -29,6 +29,7 @@ export const MILE = Object.fromEntries(Object.entries({
   back: ['Welcome Back', 'חזרה לטקס אחרי יותר משבועיים', '', 40, 'round', 'heart', 'green', 'time'],
   respawn: ['Respawn', 'שלושה קווסטים ביום אחד, אחרי יומיים ריקים או יותר', '', 40, 'shield', 'respawn', 'violet', 'time'],
   ghost: ['Ghostbuster', 'משימה שחיכתה שלושה שבועות או יותר', '', 60, 'round', 'ghost', 'silver', 'time'],
+  arch: ['Archaeologist', 'משימה שחיכתה תשעה שבועות, עד שהפכה לחורבה, ונסגרה', 'full', 120, 'gem', 'dig', 'bronze', 'time'],
   storm: ['Storm Rider', 'אירוע עם מיקום ביום גשום', 'sky', 30, 'shield', 'storm', 'cyan', 'time'],
   boss: ['Boss Rush', 'שלושה קווסטים קשים באותו שבוע', 'full', 60, 'hex', 'boss', 'pink', 'road'],
   balance: ['Balance', 'שבוע שבו כל טאב הביא לפחות חמישית', '', 100, 'round', 'scale', 'green', 'road'],
@@ -39,7 +40,7 @@ export const MILE = Object.fromEntries(Object.entries({
   treat: ['Treat Yourself', 'פרס מהמציאות שנקנה בחנות', '', 0, 'gem', 'bag', 'pink', 'road'],
 }).map(([k, [n, d, how, c, frame, sym, ramp, g]]) => [k, { k, n, d, how, c, frame, sym, ramp, g }]));
 const DERIVED = new Set(['light', 'trick', 'combo', 'ten', 'best', 'legend', 'triple', 'roll', 'week', 'suns', 'duo', 'respawn', 'boss']);
-const MOMENT = new Set(['house', 'bounty', 'dot', 'timing', 'charged', 'back', 'ghost', 'storm', 'page', 'guard', 'treat']);
+const MOMENT = new Set(['house', 'bounty', 'dot', 'timing', 'charged', 'back', 'ghost', 'arch', 'storm', 'page', 'guard', 'treat']);
 export const VAULTS = [10000, 25000, 50000, 100000, 250000, 500000, 1e6], MASTER = { 30: 50, 100: 100, 365: 300 };
 const id = (key, d, s = '') => `m|${key}|${d}|${s}`, part = r => { const [, key, d, ...s] = r.id.split('|'); return { key, d, s: s.join('|') }; };
 export const keyOf = r => part(r).key, medals = () => Object.values(L.rows).filter(r => r.k === 5 && !r.x);

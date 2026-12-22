@@ -39,12 +39,12 @@ export function page(ctx, top = 0) {
   { const r = ripe().map(g => g.id).sort(), s = pref('shopSeen') || []; if (r.join() !== [...s].sort().join()) setPref('shopSeen', r); } // opening the shop is seeing them
   const w = wallet(), p = pace(ctx.day), sh = shields(), hist = [...bought()].sort((a, b) => b.t - a.t);
   const opts = k => Object.entries(SKINS[k].l).map(([v, n]) => { const o = owns(k, v), on = worn(k) === v; return `<button class="opt" data-k="${k}" data-v="${v}" aria-pressed="${on}"><canvas data-c="${k}:${v}"></canvas><b>${n}</b><small>${on ? 'בשימוש' : o ? 'להחליף' : `<bdi>${num(SKINS[k].c)}</bdi>`}</small></button>`; }).join('');
-  const guards = sh.filter(x => !x.s.d).map(x => `${esc(x.s.e)} ${esc(x.s.n)}`), $$ = ctx.sheet(`<div class="hd shd"><h2>חנות</h2><button class="toshop open" data-back aria-label="סגירת החנות, חזרה לסטטיסטיקה"><span>${CHEST_OPEN}</span></button></div>
+  const guards = sh.filter(x => !x.s.d).map(x => `${esc(x.s.e)} ${esc(x.s.n)}`), $$ = ctx.sheet(`<div class="bh2"><h2>חנות</h2></div>
 <div class="purse"><canvas data-c="pile"></canvas><div><b><bdi>${num(w)}</bdi></b><small>בארנק${spent() ? ` · נאספו <bdi>${num(total())}</bdi>` : ''}</small></div></div>
 <h3>באפליקציה</h3>${row(SHIELD, w, p, 'data-c="shield"', `<small>מכסה עוד יום אחד שהוחמץ</small>${guards.length ? `<small class="grd">שומר על ${guards.join(', ')}</small>` : ''}`)}
 ${Object.entries(SKINS).map(([k, s]) => `<div class="skin"><h4>${s.n}<small>${s.sub}</small></h4><div class="opts">${opts(k)}</div></div>`).join('')}
 <h3>במציאות</h3>${REAL.map(g => row(g, w, p, `data-c="e:${g.e}"`)).join('')}
-${hist.length ? `<h3>מה נקנה</h3><ul class="hist">${hist.map(r => { const s = r.id.startsWith('s|shield|') && pref('sh:' + r.id, {}); return `<li><span>${esc(r.e)}</span><div><b>${esc(r.n)}</b><small>${longDate(fromYmd(r.day))}${s ? (s.d ? ` · הציל את ${esc(s.n)}` : ` · שומר על ${esc(s.n)}`) : ''}</small></div><bdi>${num(r.c)}</bdi>${s?.d ? '<i></i>' : `<button data-undo="${esc(r.id)}" aria-label="ביטול הקנייה של ${esc(r.n)}">ביטול</button>`}</li>`; }).join('')}</ul>` : ''}`, 'חנות', 'full shop');
+${hist.length ? `<h3>מה נקנה</h3><ul class="hist">${hist.map(r => { const s = r.id.startsWith('s|shield|') && pref('sh:' + r.id, {}); return `<li><span>${esc(r.e)}</span><div><b>${esc(r.n)}</b><small>${longDate(fromYmd(r.day))}${s ? (s.d ? ` · הציל את ${esc(s.n)}` : ` · שומר על ${esc(s.n)}`) : ''}</small></div><bdi>${num(r.c)}</bdi>${s?.d ? '<i></i>' : `<button data-undo="${esc(r.id)}" aria-label="ביטול הקנייה של ${esc(r.n)}">ביטול</button>`}</li>`; }).join('')}</ul>` : ''}`, 'חנות', 'full shop', 'shop');
   const root = $$('div'), dlg = root.parentElement, again = () => page(ctx, dlg.scrollTop); dlg.scrollTop = top;
   root.onclick = e => { const b = e.target.closest('button'), d = b?.dataset; if (!b) return;
     if ('back' in d) return ctx.back();
