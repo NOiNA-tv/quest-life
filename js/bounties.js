@@ -37,7 +37,7 @@ export const store = {
   async moveTask(task) { return task.id; },
 };
 
-const toRows = () => [HEAD, ...Object.values(S.rows).filter(r => r.status !== GONE || now() - r.u < 30 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => { const t = asTask(r); return [r.id, r.title, r.notes || '', r.due || '', r.status ? '' : hooks.remind(t) || '', r.status, r.w || '', r.status ? '' : String(hooks.coins(t) || ''), r.added || '', r.src || '', new Date(r.u).toISOString()]; })]; /* deleted rows stay a month, so another phone learns of it */
+const toRows = () => [HEAD, ...Object.values(S.rows).filter(r => !r.status || now() - r.u < 30 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => { const t = asTask(r); return [r.id, r.title, r.notes || '', r.due || '', r.status ? '' : hooks.remind(t) || '', r.status, r.w || '', r.status ? '' : String(hooks.coins(t) || ''), r.added || '', r.src || '', new Date(r.u).toISOString()]; })]; /* done and deleted rows stay a month, so another phone learns of it, then leave the sheet (the coins stay in the ledger) */
 
 function merge(t) { /* → true when this device knows something the sheet doesn't */
   let mine = false, news = false; const seen = new Set();
