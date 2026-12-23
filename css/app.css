@@ -219,3 +219,4 @@ dialog.shop .shd{align-items:center;min-height:44px;margin:0 -2px 6px}dialog.sho
 /* the "new" disc: pink, cut in 2px steps, and a glint that comes and goes */
 .tabs em::before,.toshop b::before{content:'';position:absolute;inset:0;z-index:-1;background:#ff7ad9;clip-path:var(--disc);box-shadow:inset 0 -3px 0 #c94aa8}.tabs em::after,.toshop b::after{content:'';position:absolute;inset:-9px;pointer-events:none;background:var(--spark) no-repeat,var(--spark) no-repeat;background-size:0 0,0 0;background-position:100% 0,0 100%;animation:twk 3.6s steps(1) infinite}
 @keyframes twk{0%{background-size:0 0,0 0}6%{background-size:10px 10px,0 0}10%{background-size:18px 18px,0 0}14%{background-size:10px 10px,0 0}18%{background-size:0 0,0 0}24%{background-size:0 0,10px 10px}28%{background-size:0 0,14px 14px}32%{background-size:0 0,0 0}}
+.q>.nt,.q>.rm{z-index:3}/* above the tile's own button, which covers the whole tile */
