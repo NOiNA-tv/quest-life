@@ -11,7 +11,7 @@ const DONE = 'בוצע', GONE = 'נמחק', SRC = { app: 'אפליקציה', wid
 /* a row: { id, title, notes, due, status: '' | DONE | GONE, w: the day the widget ticked it, added, src, u } */
 const S = local.get('bty') || { rows: {}, imported: false };
 const keep = () => local.set('bty', S);
-export const hooks = { coins: () => '', remind: () => '', changed: () => {} }; /* set by the app: what the widget shows, and a call after news from the sheet */
+export const hooks = { coins: () => '', remind: () => '', changed: () => {}, took: () => {} }; /* set by the app: what the widget shows, and a call after news from the sheet */
 
 const now = () => Date.now(), ymd = d => new Date(d - 3 * 36e5).toLocaleDateString('en-CA');
 const uid = () => 'q' + now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -40,14 +40,14 @@ export const store = {
 const toRows = () => [HEAD, ...Object.values(S.rows).filter(r => !r.status || now() - r.u < 30 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => { const t = asTask(r); return [r.id, r.title, r.notes || '', r.due || '', r.status ? '' : hooks.remind(t) || '', r.status, r.w || '', r.status ? '' : String(hooks.coins(t) || ''), r.added || '', r.src || '', new Date(r.u).toISOString()]; })]; /* done and deleted rows stay a month, so another phone learns of it, then leave the sheet (the coins stay in the ledger) */
 
 function merge(t) { /* → true when this device knows something the sheet doesn't */
-  let mine = false, news = false; const seen = new Set();
+  let mine = false, news = false; const seen = new Set(), took = [];
   for (const row of (t || []).slice(1)) {
-    const [id, title, notes, due, , status, w, , added, src, up] = row.map(v => String(v ?? '').trim()); if (!id || !title) continue;
+    const [id, title, notes, due, remind, status, w, coins, added, src, up] = row.map(v => String(v ?? '').trim()); if (!id || !title) continue;
     const u = Date.parse(up) || 0, m = S.rows[id]; seen.add(id);
-    if (!m || u > m.u) { S.rows[id] = { ...m, id, title, notes, due: /^\d{4}-\d\d-\d\d$/.test(due) ? due : null, status: [DONE, GONE].includes(status) ? status : '', w: /^\d{4}-\d\d-\d\d$/.test(w) ? w : '', added: added || m?.added || ymd(u || now()), at: m?.at || u || now(), src: src || m?.src || SRC.widget, u: u || now(), done: status === DONE ? m?.done || u : 0 }; news = true; if (!u) mine = true; } /* a row the widget wrote without a time still counts as new */
+    if (!m || u > m.u) { S.rows[id] = { ...m, id, title, notes, due: /^\d{4}-\d\d-\d\d$/.test(due) ? due : null, status: [DONE, GONE].includes(status) ? status : '', w: /^\d{4}-\d\d-\d\d$/.test(w) ? w : '', added: added || m?.added || ymd(u || now()), at: m?.at || u || now(), src: src || m?.src || SRC.widget, u: u || now(), done: status === DONE ? m?.done || u : 0 }; news = true; if (!u) { mine = true; if (!m && !status) took.push([id, title, remind, coins]); } } /* a row the widget wrote without a time still counts as new */
     else if (u < m.u) mine = true;
   }
-  return { mine: mine || Object.keys(S.rows).some(id => !seen.has(id)), news };
+  return { mine: mine || Object.keys(S.rows).some(id => !seen.has(id)), news, took };
 }
 
 async function copyTasks() { /* once: the open tasks of the "Quest Life" list come over, with their ids, so reminders and coins stay linked */
@@ -62,11 +62,11 @@ export function sync() {
     let sh = local.get('sheet'); if (!sh) { await ledgerSync(); sh = local.get('sheet'); } if (!sh) return;
     if (!S.tab) { await google.ensureTabs(sh.id, [TAB]); S.tab = 1; }
     const t = (await google.readSheet(sh.id, [TAB]))[TAB] || [], had = t.length > 1;
-    const { mine, news } = merge(t);
+    const { mine, news, took } = merge(t);
     if (!S.imported) { if (!had) await copyTasks(); S.imported = true; }
     keep(); const rows = toRows(), s = JSON.stringify(rows);
     if (mine || s !== last) { await google.writeSheet(sh.id, { [TAB]: rows }); last = s; }
-    if (news) hooks.changed();
+    if (news) hooks.changed(); for (const x of took) try { hooks.took(...x); } catch (e) { console.warn('bounties', e); } /* a new row from the widget: its coins and reminder */
   })().finally(() => { busy = null; });
   return busy;
 }

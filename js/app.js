@@ -91,35 +91,42 @@ const wet = e => { const w = [wx?.today, wx?.tomorrow].find(x => x?.date === evD
 function skipEvent(e) { const s = split(e.title, '📅'), id = evId(e); if (has(id)) refund(id, '↩', 'לא הייתי', s.n); else award({ id, day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c: eventCoins(eco(), e) }, document.querySelector(`[data-id="${CSS.escape(id)}"]`), 'בכל זאת הייתי!'); if (has(id)) { wet(e); tally(); } }
 
 /* ---------- home-screen widgets: a 'widget' tab in the coins sheet. A tick there waits here, then plays on its own tab ---------- */
-const WT = 'widget', WH = ['סוג', 'מזהה', 'אימוג׳י', 'שם', 'פרטים', 'מטבעות', 'באפליקציה', 'בוידג׳ט', 'יום', 'עודכן'];
+const WT = 'widget', WH = ['סוג', 'מזהה', 'אימוג׳י', 'שם', 'פרטים', 'מטבעות', 'באפליקציה', 'בוידג׳ט', 'יום', 'עודכן', 'יעד', 'בתוכנית'];
+/* a tick from the widget: the day, and '#3' when it means the third time that day. The app plays marks up to that count, so reading it twice adds nothing */
+const wTick = v => { const m = /^(\d{4}-\d\d-\d\d)(?:#(\d+))?$/.exec(String(v || '')); return m ? { d: m[1], n: Math.min(20, +m[2] || 1) } : null; };
+const goal = (h, p = todayPlan()) => Math.max(1, p?.ids?.includes(h.id) ? p.x?.[h.id] || 1 : 0, h.period === 'day' && h.times > 1 ? h.times : 0); /* how many times today: the day's plan, or a ritual that is several times a day by itself */
 const wq = () => local.get('wq') || { r: [], b: [] }, wkeep = q => { local.set('wq', q); emit(); }, nap = ms => new Promise(r => setTimeout(r, ms));
 function wRows() {
   const k = key(), q = wq(), out = [WH];
-  for (const h of rituals()) { const v = valueOn(h, day); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? '1' : '', q.r.find(x => x.id === h.id)?.d || '', k]); }
+  const p = todayPlan();
+  for (const h of rituals()) { const v = valueOn(h, day), w = q.r.find(x => x.id === h.id); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? String(v) : '', w ? w.d + (w.n > 1 ? '#' + w.n : '') : '', k, '', String(goal(h, p)), p?.ids?.includes(h.id) ? '1' : '']); }
   /* Bounties have their own tab now, which the widget reads and writes itself */
   return out;
 }
 let wBusy = 0, wLast = '', wT = 0;
 async function wSync(pull) { // pull: read the ticks first; else only when what the widget shows has changed
   if (state.mode !== 'live' || !H.known || wBusy) return; const sh = local.get('sheet'); if (!sh) return;
-  const rows = wRows(), s = JSON.stringify(rows); if (!pull && s === wLast) return; wBusy = 1;
+  const rows = wRows(), s = JSON.stringify(rows); if (!pull && s === wLast) return; if (rows.length < 2) return; /* never empty the widget's tab */ wBusy = 1;
   try {
     const a = api(); if (!wLast) await a.ensureTabs(sh.id, [WT]); const t = (await a.readSheet(sh.id, [WT]))[WT] || [], q = wq(), was = JSON.stringify(q), far = ymd(addDays(day, -2));
-    for (const [kind, id, , , , , inApp, inW, d0] of t.slice(1)) { const d = /^\d{4}-\d\d-\d\d$/.test(inW) ? inW : d0; /* the widget writes the day it was ticked */
-      if (kind === 'R' && habitById(id)) { const i = q.r.findIndex(x => x.id === id && x.d === d); if (inW && (!inApp || d !== d0) && i < 0 && d >= far) q.r.push({ id, d }); else if (!inW && i >= 0) q.r.splice(i, 1); }
+    for (const [kind, id, , , , , , inW] of t.slice(1)) { const h = kind === 'R' && habitById(id); if (!h) continue; const w = wTick(inW), i = q.r.findIndex(x => x.id === id);
+      if (w && w.d >= far && valueOn(h, fromYmd(w.d)) < w.n) { if (i < 0) q.r.push({ id, d: w.d, n: w.n }); else q.r[i] = { id, d: w.d, n: w.n }; } else if (i >= 0 && (!w || q.r[i].d === w.d)) q.r.splice(i, 1);
     }
     if (JSON.stringify(q) !== was) { wkeep(q); wPlay(); }
-    const fresh = wRows(); fresh[1] && (fresh[1][9] = new Date().toISOString()); await a.writeSheet(sh.id, { [WT]: fresh }); wLast = JSON.stringify(wRows());
-  } catch (e) { console.warn('widget', e); } finally { wBusy = 0; }
+    const fresh = wRows(); fresh[1] && (fresh[1][9] = new Date().toISOString()); await a.writeSheet(sh.id, { [WT]: fresh }); wLast = JSON.stringify(wRows()); local.set('wsync', { at: Date.now(), n: fresh.length - 1 });
+  } catch (e) { console.warn('widget', e); local.set('wsync', { ...local.get('wsync'), err: String(e?.message || e).slice(0, 80), errAt: Date.now() }); } finally { wBusy = 0; }
 }
-subscribe(() => { clearTimeout(wT); wT = setTimeout(() => wSync(), 4000); bq(); });
+subscribe(() => { if (!wT) wT = setTimeout(() => { wT = 0; wSync(); }, 4000); bq(); }); /* within 4 s of the first change, however often the screen redraws */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !booting) wSync(true); }); /* back from the home screen: read the widget's ticks */
 function bq() { /* a Bounty ticked on the widget waits for its tab; a tick taken back there leaves the queue */ const q = wq(), t = ticks(), b = [...q.b.filter(id => t.includes(id)), ...t.filter(id => !q.b.includes(id))]; if (String(b) !== String(q.b)) { q.b = b; local.set('wq', q); wPlay(); } }
-bhooks.coins = t => eco()[level(t)]; bhooks.remind = t => { const r = reminderOf(t.id); return r ? `${ymd(r.time)} ${hm(r.time)}` : ''; };
+bhooks.coins = t => eco()[level(t)];
+bhooks.took = (id, title, remind, coins) => { /* a Bounty added on the widget, with its coins and reminder chosen there */ const c = +coins, l = Object.keys(LEVELS).find(k => c && (c === eco()[k] || c === ECO[k])); if (l && l !== guess(title)) setPref('lvl:' + id, l); setPref('seen:' + id, key());
+  const m = /^(\d{4}-\d\d-\d\d) (\d\d):(\d\d)$/.exec(remind || ''), at = m && new Date(+m[1].slice(0, 4), +m[1].slice(5, 7) - 1, +m[1].slice(8), +m[2], +m[3]); if (at && at > new Date() && !reminderOf(id)) setTimeout(() => setTaskReminder(id, at), 1500); }; bhooks.remind = t => { const r = reminderOf(t.id); return r ? `${ymd(r.time)} ${hm(r.time)}` : ''; };
 let wOn = 0; async function wPlay() { // the full mark, with its sound, coins and toast, once its tab is open
   if (wOn || (tab !== 1 && tab !== 2)) return; const q = wq(), l = tab === 1 ? q.r : q.b; if (!l.length) return; if (booting || W.hid || dlg.open || $('#splash')) return void setTimeout(wPlay, 900); wOn = 1;
   if (tab === 1) q.r = []; else q.b = []; wkeep(q);
   try { for (const x of l) { await nap(450);
-    if (tab === 1) { const d = fromYmd(x.d), g = daysBetween(d, day), h = habitById(x.id); if (!h || g < 0 || g > 2 || valueOn(h, d)) continue; const was = ago; ago = g; const p = markHabit(h, g ? null : document.querySelector(`#pane [data-id="${CSS.escape(h.id)}"]`)); ago = was; await p; }
+    if (tab === 1) { const d = fromYmd(x.d), g = daysBetween(d, day), h = habitById(x.id); if (!h || g < 0 || g > 2) continue; for (let k = 0; valueOn(h, d) < (x.n || 1) && k < 20; k++) { if (k) await nap(450); const was = ago; ago = g; const p = markHabit(h, g ? null : document.querySelector(`#pane [data-id="${CSS.escape(h.id)}"]`)); ago = was; await p; } }
     else { const t = allTaskRoots().find(y => y.id === x); if (t && !doneAt(t)) await markTask(t, document.querySelector(`#pane [data-id="${CSS.escape(t.id)}"]`)); } } }
   finally { wOn = 0; }
 }
@@ -447,7 +454,7 @@ const calsOn = () => `${state.cals.filter(c => !offCals().includes(c.id)).length
 function setPage() {
   const [st, said] = LINK(), th = local.get('theme') || '', stays = trips.stays(myEvents()).filter(e => trips.asked(e)), solo = matchMedia('(display-mode: standalone)').matches;
   return `<div class="hd sh"><h2>הגדרות</h2>${X}</div>`
-    + band('link', '🔗', 'חיבור וגיבוי', '', `<p class="stt ${st}"><i aria-hidden="true"></i><span>${said}${state.mode === 'live' ? `<small><bdi>${esc(state.profile?.email || auth.email || '')}</bdi></small>` : ''}</span></p>${state.mode === 'live' ? '<button class="key big2" data-sync>סנכרון עכשיו</button>' : '<button class="key big2" data-c>חיבור לגוגל</button>'}<ul class="where"><li><span>📅</span>אירועים ב־Google Calendar</li><li><span>✅</span>משימות ברשימה <bdi>${TASK_LIST}</bdi></li><li><span>📊</span>טקסים ומטבעות בשני גיליונות</li></ul>`)
+    + band('link', '🔗', 'חיבור וגיבוי', '', `<p class="stt ${st}"><i aria-hidden="true"></i><span>${said}${state.mode === 'live' ? `<small><bdi>${esc(state.profile?.email || auth.email || '')}</bdi></small>` : ''}</span></p>${state.mode === 'live' ? '<button class="key big2" data-sync>סנכרון עכשיו</button>' : '<button class="key big2" data-c>חיבור לגוגל</button>'}<ul class="where"><li><span>📅</span>אירועים ב־Google Calendar</li><li><span>📊</span>טקסים בגיליון אחד, מטבעות ו־Bounties בשני</li>${state.mode === 'live' ? `<li><span>🧩</span>${(w => w?.errAt > (w.at || 0) ? `וידג׳טים: לא נשמר (${esc(w.err)})` : w?.at ? `וידג׳טים: ${w.n} טקסים, עודכנו ${relDayLabel(gday(new Date(w.at)), day) === 'היום' ? 'ב־' + hm(new Date(w.at)) : relDayLabel(gday(new Date(w.at)), day)}` : 'וידג׳טים: עוד לא עודכנו')(local.get('wsync'))}</li>` : ''}</ul>`)
     + band('coins', '🪙', 'כלכלת מטבעות', '', `<button class="key row coin" data-go="coins"><span class="chips">${[['קל', 'easy'], ['רגיל', 'base'], ['קשה', 'hard']].map(([n, k]) => `<span><small>${n}</small><b>${eco()[k]}</b></span>`).join('')}</span><span class="go">עריכה<i aria-hidden="true">‹</i></span></button>`)
     + band('cals', '📅', 'יומנים', calsOn(), `<p class="note">רק יומן דלוק מופיע ב־Journey ומביא מטבעות.</p><div class="grp">${state.cals.map(c => yes('cal:' + c.id, !offCals().includes(c.id), `<em style="--c:${esc(c.color || '#888')}"></em>${esc(c.name)}`)).join('')}</div>`)
     + band('sound', '🔊', 'צליל ורטט', '', meter() + `<div class="grp">${yes('hap', local.get('hap') !== 0, 'רטט בסימון קווסט')}</div>`)
