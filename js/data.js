@@ -1,3 +1,4 @@
+import { holidays } from './holidays.js';
 // App state, derived views and actions (optimistic, with undo).
 import { auth } from './auth.js';
 import { google, AuthError } from './google.js';
@@ -118,12 +119,12 @@ export function refresh() {
       const from = addDays(state.day, -1), to = addDays(state.day, 9);
       if (false) a.labels().then(l => { state.labels = l; emit(); }).catch(e => console.warn('labels', e));
       const main = cals.find(c => c.primary), [events, tasks, emails, far] = await Promise.all([
-        a.events(visibleCals(), from, to),
+        a.events(visibleCals().filter(c => !/#holiday@/.test(c.id)), from, to), /* Google's holidays of every faith: Journey has its own */
         questList() ? a.tasks([questList()]) : [],
         [], // no mail in this app
         main ? a.helpers(main, from).catch(e => { if (e instanceof AuthError) throw e; console.warn('reminders', e); return []; }) : [],
       ]);
-      { const got = new Set(events.map(e => e.id)); events.push(...far.filter(e => !got.has(e.id))); }
+      { const got = new Set(events.map(e => e.id)); events.push(...far.filter(e => !got.has(e.id)), ...holidays(from, to)); }
       state.events = events; state.tasks = tasks; state.emails = emails; state.range = { from, to };
       cleanupSnoozes(a);
       state.loading = false; state.lastSync = new Date();

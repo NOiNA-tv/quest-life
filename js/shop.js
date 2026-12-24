@@ -7,7 +7,7 @@ import { still, play, boing, dress as paint, coinSheet, CHEST_OPEN, pxsvg } from
 import { machine } from './mystery.js';
 
 export const SKINS = { // what can be worn; the first of each kind is the original and free. The rest come out of the machine, one draw at a time
-  coin: { n: 'עיצובי מטבע', pre: 'מטבע', c: 800, e: '🪙', l: { peng: 'פינגווין', ghost: 'רוח', heart: 'אפרסק', star: 'כוכב', cat: 'חתול', smile: 'סמיילי הפוך', egg: 'חציל', bolt: 'ברק' }, hush: ['star', 'bolt'] },
+  coin: { n: 'עיצובי מטבע', pre: 'מטבע', c: 800, e: '🪙', l: { peng: 'פינגווין', ghost: 'רוח', heart: 'אפרסק', hamin: 'ביצה חומה', cat: 'חתול', smile: 'סמיילי הפוך', egg: 'חציל', shroom: 'פטרייה' }, hush: ['hamin', 'shroom'] },
   scheme: { n: 'סכמות צבעים', pre: 'צבעי', c: 1200, e: '🎨', l: { arcade: 'ארקייד', pastel: 'פסטל', handheld: 'קונסולה', cyan: 'ציאן', redscope: 'תלת־אדום', bubble: 'מסטיק', amber: 'מסוף ענבר', grape: 'ענבים וליים' }, hush: [] },
   sky: { n: 'שמיים מיוחדים', pre: 'שמיים:', c: 1500, e: '🌌', l: { real: 'אמיתיים', snow: 'שלג', space: 'חלל', aurora: 'זוהר', deep: 'מעמקים', rainbow: 'קשת בענן', fireworks: 'זיקוקים', meteors: 'מטר מטאורים' }, hush: ['fireworks', 'meteors'] },
 }; /* hush: secret until drawn, its picture pixelated and its name ??? */
