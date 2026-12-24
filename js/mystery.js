@@ -2,7 +2,7 @@
 // and stops on one of them. Pixel art at the machine's own size, scaled up whole.
 /* global QL */
 import { still, play, coinSheet } from './fx.js';
-import { pixelate } from './shop.js';
+import { pixelate, lockTone } from './shop.js';
 
 const N = QL.TH.blue, W = 120, H = 156, WX = 18, WY = 44, WW = 66, WH = 64, CH = 46, // the reel's window, and one prize's height on the strip
   RGB = h => QL.RGB(h), C = { body: ['#2a1a66', '#5b3fc4', '#8a6ef0'], trim: ['#7a3b1c', '#f28b38', '#ffd84d', '#fffbe0'], glass: '#0a0620', strip: ['#c9c2e8', '#efeaff', '#fff'], knob: ['#7a1030', '#e8314f', '#ff8aa0'], bulb: ['#5a2a10', '#ffd84d', '#fff6c0'], pink: '#ff7ad9', cyan: '#3cc4dc' };
@@ -13,7 +13,7 @@ export function machine(ctx, kit) {
   const { s } = kit, c0 = kit.price(), poor = c0 > kit.wallet(), pool = kit.pool(), rows = [];
   const $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לחנות">›</button><h2 data-back>${s.n}</h2></div>
 <div class="mbox"><canvas class="mach" width="${W}" height="${H}" tabindex="0" role="button" aria-label="${poor ? 'אין מספיק מטבעות למשיכה' : 'הידית: למשוך למטה'}"></canvas><div class="won" aria-live="polite"></div></div>
-<div class="sp${poor ? ' poor' : ''}"><b class="pr"><bdi>${kit.num(c0)}</bdi></b><small>${poor ? `חסרים <bdi>${kit.num(c0 - kit.wallet())}</bdi>` : 'מושכים את הידית למטה'}</small></div>`, s.n, 'full shop slot', 'shop');
+<div class="sp${poor ? ' poor' : ''}"><b class="pr"><bdi>${kit.num(c0)}</bdi></b><small>${poor ? `חסרים <bdi>${kit.num(c0 - kit.wallet())}</bdi>` : kit.test ? 'סיבוב ניסיון: שום דבר לא נקנה' : 'מושכים את הידית למטה'}</small></div>`, s.n, 'full shop slot', 'shop');
   const root = $$('div'), dlg = root.parentElement, cv = root.querySelector('.mach'), g = cv.getContext('2d'), won = root.querySelector('.won'), sp = root.querySelector('.sp');
   let phase = 'idle', pull = 0, drag = null, spring = 0, p = 0, from = 0, to = 0, t0 = 0, tick = 0, v = '', shownAt = 0, last = 0, T = 0, parts = [];
 
@@ -21,7 +21,7 @@ export function machine(ctx, kit) {
   const thumb = (x, color) => { const c = document.createElement('canvas'); c.width = 48; c.height = 40; const q = c.getContext('2d');
     if (kit.k === 'coin') QL.blit(q, coinSheet(x, 18), 0, 24, 20, 37); else { const sc = document.createElement('canvas'); QL.drawScene(sc, { ...kit.view(x), px: 1.5 }, 2, { cssW: 72, cssH: 60, ground: .84, calmTo: 0 }); q.imageSmoothingEnabled = false; q.drawImage(sc, 0, 0, 48, 40); }
     if (!color && s.hush.includes(x)) pixelate(c, 6);
-    if (!color) { const im = q.getImageData(0, 0, 48, 40), d = im.data; for (let i = 0; i < d.length; i += 4) { const y = d[i] * .3 + d[i + 1] * .55 + d[i + 2] * .15; d[i] = d[i + 1] = d[i + 2] = y * .9 + 14; } q.putImageData(im, 0, 0); }
+    if (!color) lockTone(c);
     return c; };
   const order = [...pool].sort(() => Math.random() - .5); order.forEach(x => rows.push(thumb(x, false)));
   let live = null; const draw1 = (x, t) => { if (!live) live = document.createElement('canvas'), live.width = 48, live.height = 40; const q = live.getContext('2d'); q.clearRect(0, 0, 48, 40);

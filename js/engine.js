@@ -275,6 +275,7 @@ QL.Pile = class {
 /* ---------- badges and cups: grey shapes, dithered into a metal ---------- */
 const PK = ['#2a0f3d', '#6a2fb5', '#d16bd4', '#ff7ad9', '#ffc2ee', '#fff6ff'].map(hex), SV = ['#1c2740', '#4a5f86', '#8fa3c4', '#c4d3e8', '#e9f1fb', '#ffffff'].map(hex), BZ = ['#3a1609', '#7d3a1a', '#c46b34', '#f0a05e', '#ffd0a0', '#fff2e0'].map(hex), GN = ['#06302c', '#0d6b5a', '#1fae86', '#5be0a8', '#b6f7d6', '#f3fffa'].map(hex);
 const RAMPS = { peach: ['#4a1420', '#b0442f', '#ee7f4e', '#ffac80', '#ffd6b5', '#fff6ea'].map(hex), violet: ['#1c0f3d', '#3a2580', '#6a4fd0', '#a98bff', '#d6c7ff', '#faf7ff'].map(hex), gold: GR, cyan: CR, pink: PK, silver: SV, bronze: BZ, green: GN, blue: ['#0a1440', '#1d3fa8', '#3a6ae8', '#7aa2ff', '#c2d4ff', '#f4f8ff'].map(hex), ember: ['#3a0a0a', '#8a1f12', '#d2401f', '#ff7a3a', '#ffc08a', '#fff1e0'].map(hex), locked: ['#101b2c', '#1b2a42', '#2a3c59', '#3b5073', '#50678c', '#6a82a8'].map(hex) };
+QL.LOCKRAMP = RAMPS.locked; // the blue-grey of what is still locked, for the shop too
 const tmp = document.createElement('canvas');
 function metal(cv, N, ramp, paint, t, dy = 0, top = null) { // paint(g) draws in greys on an N grid
   tmp.width = tmp.height = N; const g = tmp.getContext('2d', { willReadFrequently: true }); g.clearRect(0, 0, N, N); paint(g); const im = g.getImageData(0, 0, N, N), d = im.data, M = TH.bayer4, P = RAMPS[ramp], a = new Uint8Array(N * N); for (let i = 0; i < N * N; i++) a[i] = d[i * 4 + 3] > 120 ? 1 : 0;

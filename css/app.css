@@ -235,7 +235,6 @@ dialog.shop .hd h2[data-back]{cursor:pointer}
 .tabs{top:calc(env(safe-area-inset-top) + 50px)}
 /* 0.9.28: the shop's machine. Each category shows its next price in its title row; what the machine still holds is grey and locked */
 .skin h4 .pr{font-size:26px;margin-inline-start:auto}
-.opt.lk canvas{filter:grayscale(1) brightness(.72) contrast(.92)}
 .opt.lk b{opacity:.7}
 .opt .lock{width:16px;height:18px}
 .opt.no{animation:nope .3s steps(6)}
