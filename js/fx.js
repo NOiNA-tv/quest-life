@@ -28,6 +28,12 @@ const SND = {
   tab() { tone(330, 0, .05, .06); tone(495, .05, .07, .06); },
   magic() { [1319, 1568, 1976, 2349, 2637, 3136, 3951].forEach((f, i) => tone(f, i * .055, .55, .05, i % 2 ? 'sine' : 'triangle')); tone(660, 0, .9, .045, 'sine', 1.5); for (let i = 0; i < 10; i++) tone(3000 + Math.random() * 2500, .25 + i * .06 + Math.random() * .04, .08, .02, 'sine'); },
   sand() { for (let i = 0; i < 16; i++) tone(2600 + Math.random() * 2600, i * .045 + Math.random() * .03, .035, .022, 'triangle'); },
+  ratch(i = 0) { tone(1500 + i * 90, 0, .025, .05, 'square'); tone(3000 + i * 120, .005, .015, .02, 'triangle'); }, /* the lever's teeth */
+  clunk() { tone(140, 0, .2, .2, 'square', .5); tone(70, .02, .3, .16, 'triangle'); for (let i = 0; i < 4; i++) tone(2400 + Math.random() * 1600, .04 + i * .03, .03, .03, 'square'); },
+  reel(v = 1) { tone(700 + Math.random() * 80 + v * 500, 0, .03, .045, 'square'); },
+  thunk() { tone(220, 0, .1, .16, 'square', .7); tone(110, 0, .22, .14, 'triangle'); },
+  buzz() { tone(98, 0, .28, .1, 'sawtooth'); tone(104, 0, .28, .08, 'square'); },
+  jackpot() { const A = [523, 659, 784, 1047, 784, 1047, 1319, 1568, 1319, 1568, 2093]; A.forEach((f, i) => { tone(f, i * .07, i === A.length - 1 ? 1.4 : .16, .12); tone(f / 2, i * .07, .14, .07, 'triangle'); }); [1047, 1319, 1568].forEach(f => tone(f, .8, 1.3, .06, 'square')); for (let i = 0; i < 24; i++) tone(2800 + Math.random() * 3200, .3 + i * .07 + Math.random() * .05, .07, .025, 'sine'); for (let i = 0; i < 18; i++) setTimeout(() => audio() && SND.clink(), 500 + i * 70 + Math.random() * 40); },
 };
 export const play = (k, ...a) => navigator.userActivation?.hasBeenActive !== false && audio() && SND[k](...a);
 
@@ -129,7 +135,7 @@ export function heat(c, t, cool) {
 const url = (w, h, f) => { const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; const x = c.getContext('2d'); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = f(i, j, N[j & 31][i & 31]); if (s) { x.fillStyle = s; x.fillRect(i * 2, j * 2, 2, 2); } } return `url(${c.toDataURL()})`; };
 export const dots = (col, v) => url(32, 32, (x, y, n) => n < v && col);
 const pill = h => { const r = h / 2, L = []; for (let y = 0; y < h; y += 2) { const i = Math.round((r - Math.sqrt(Math.max(0, r * r - (r - y - 1) ** 2))) / 2) * 2; L.push([i, y], [i, y + 2]); } return `polygon(${[...L.map(([x, y]) => `${x}px ${y}px`), ...L.reverse().map(([x, y]) => `calc(100% - ${x}px) ${y}px`)].join(',')})`; }; // a pill cut in 2px steps
-const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--fill', url(32, 80, (x, y, n) => n < Math.min(.62, (y + 1) / 14) && '#000'));  css.setProperty('--fade', url(32, 20, (x, y, n) => n < 1 - (y + 1) / 20 && '#000'));
+const css = document.documentElement.style; css.setProperty('--edge', url(32, 48, (x, y, n) => n < y / 48 && '#000')); css.setProperty('--fill', url(32, 80, (x, y, n) => n < Math.min(.62, (y + 1) / 14) && '#000'));  css.setProperty('--fade', url(32, 20, (x, y, n) => n < 1 - (y + 1) / 20 && '#000')); css.setProperty('--shade', url(32, 40, (x, y, n) => n < (y + 1) / 40 * .5 && '#12083452')); css.setProperty('--lite', url(32, 12, (x, y, n) => n < .34 * (1 - y / 12) && '#ffffff30')); /* the cards' own dither, as on the chosen tab: light at the top, deeper toward the ledge */
   const surf = x => Math.round(2 + Math.sin(x / 32 * 2 * Math.PI)); // a calm sea: a one-pixel swell, one per tile (wave length 32)
   css.setProperty('--wave', url(32, 6, (x, y) => y >= surf(x) && '#000')); css.setProperty('--crest', url(32, 6, (x, y) => y === surf(x) && '#f4feff66')); const GL = (a, b) => url(32, 2, (x, y) => (y ? b : a).includes(x) ? '#ffffffd9' : 0); css.setProperty('--glint', GL([2, 3, 11, 20, 26], [7, 15, 16, 29])); css.setProperty('--glint2', GL([3, 12, 20, 21, 27], [7, 16, 24])); // the sun on the water, in two frames that twinkle
   const BUB = [[5, 4, 0], [22, 11, 1], [13, 20, 0], [27, 27, 0]]; css.setProperty('--bubble', url(32, 32, (x, y) => { for (const [bx, by, big] of BUB) { const dx = x - bx, dy = y - by; if (big ? Math.abs(dx) + Math.abs(dy) === 1 : !dx && !dy) return '#ffffff8c'; } return 0; })); // small bubbles rising through the water

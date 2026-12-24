@@ -303,7 +303,7 @@ function next() {
 }
 const LOOK = { dither: 'blue', palette: 'arcade', px: 2, colors: 6, strength: 1, contrast: 1.2, calm: .25, place: 'givatayim' };
 const myEvents = () => state.events.filter(e => went(e) && !offCals().includes(e.calId));
-const veil = l => { if (l.sky === 'snow') l.weather = 'snow'; else if (l.sky) { l.time = 'night'; l.weather = 'sun'; } return l; }; // a special sky wins over the real one
+const veil = l => { if (l.sky === 'snow') l.weather = 'snow'; else if (l.sky === 'rainbow') { l.time = 'noon'; l.weather = 'sun'; } else if (l.sky) { l.time = 'night'; l.weather = 'sun'; } return l; }; // a special sky wins over the real one
 let bar = true; // the phone's status bar takes the colour of the top of the sky
 function topBar() { bar = false; const d = $('#sky').getContext('2d').getImageData(0, 0, 24, 1).data, n = {}; for (let i = 0; i < d.length; i += 4) { const c = `rgb(${d[i]},${d[i + 1]},${d[i + 2]})`; n[c] = (n[c] || 0) + 1; } skyTop = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; $('#hero').style.setProperty('--bar', skyTop); paintBar(); }
 let nextTone = null, skyTop = '#3cc4dc'; const paintBar = () => { $('meta[name=theme-color]').content = skyTop; }; // the phone's bar (when it shows) wears the top of the sky
