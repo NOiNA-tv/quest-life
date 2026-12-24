@@ -7,6 +7,7 @@ import { ripe, fresh } from './shop.js';
 import { MILE, keyOf, nextMaster, off } from './miles.js';
 import { still, boing, cap, now, COL, SRC, play, drawBar, dots, spinCoin } from './fx.js';
 import { wild, totem } from './wild.js';
+import { more, TALLY, POTION, STAGES, JOURNEY, FLOW, SHAPE, WALLET } from './stats2.js';
 
 const PER = { w: ['שבוע', 7, 'מאותם ימים בשבוע שעבר', 'השבוע'], m: ['חודש', 31, 'מאותם ימים בחודש שעבר', 'החודש'], q: ['רבעון', 91, '', 'ב־13 השבועות האחרונים'] }, HL = [...'אבגדהוש'];
 const CR4 = COL.map(QL.RGB), N = QL.TH.blue, num = n => n.toLocaleString('en-US'), hh = h => String(h % 24).padStart(2, '0') + ':00', times = n => (n === 1 ? 'יום אחד' : `${n} ימים`);
@@ -16,14 +17,21 @@ let per = 'm'; // remembered while the app is open
 
 export const html = X => `<div class="sth"><canvas id="sts" aria-hidden="true"></canvas><canvas id="totem" aria-hidden="true"></canvas><div class="sbar"></div><div class="t"><canvas id="stc" width="66" height="66"></canvas><span id="stn">0</span></div><div class="tl" id="tl" tabindex="0" aria-label="שבועיים אחורה, ערימה לכל יום"></div></div>
 <div class="stb" id="stb"><canvas id="strata" aria-hidden="true"></canvas><canvas id="life" aria-hidden="true"></canvas>
-<section class="first"><div class="pers" id="pers" role="tablist" aria-label="טווח הזמן"><canvas aria-hidden="true"></canvas>${Object.entries(PER).map(([k, [n]]) => `<button role="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="sumr" id="sumr" aria-live="polite"></div></section>
-<section><div class="hh"><h3>הימים שלך</h3><button id="mixb" role="switch" aria-label="סידור הצבעים בשכבות"><canvas width="17" height="17"></canvas><canvas width="17" height="17"></canvas></button></div><div id="hwrap"><div class="wk" id="wk"></div><canvas id="heat" role="img" aria-label="מפת הימים: צבע לפי סוג הקווסט, צפיפות לפי כמות המטבעות"></canvas></div><div id="hcap" aria-live="polite"></div></section>
-<section><h3>ממה הגיעו המטבעות</h3><canvas id="srcb" style="height:40px" aria-hidden="true"></canvas><canvas id="srcp" style="height:12px;margin-top:6px" aria-hidden="true"></canvas><div class="src" id="srcl"></div></section>
-<section><h3>מה מספרים בטברנה</h3><div class="ins" id="ins"></div></section>
+<section class="first" data-ly><div class="pers" id="pers" role="tablist" aria-label="טווח הזמן"><canvas aria-hidden="true"></canvas>${Object.entries(PER).map(([k, [n]]) => `<button role="tab" data-k="${k}">${n}</button>`).join('')}</div><div class="sumr" id="sumr" aria-live="polite"></div></section>
+<section data-ly><p class="wl">WORLD 2</p><div class="hh"><h3>הימים שלך</h3><button id="mixb" role="switch" aria-label="סידור הצבעים בשכבות"><canvas width="17" height="17"></canvas><canvas width="17" height="17"></canvas></button></div><div id="hwrap"><div class="wk" id="wk"></div><canvas id="heat" role="img" aria-label="מפת הימים: צבע לפי סוג הקווסט, צפיפות לפי כמות המטבעות"></canvas></div><div id="hcap" aria-live="polite"></div></section>
+<section data-ly><p class="wl">WORLD 3</p><h3>ממה הגיעו המטבעות</h3><canvas id="srcb" style="height:40px" aria-hidden="true"></canvas><canvas id="srcp" style="height:12px;margin-top:6px" aria-hidden="true"></canvas><div class="src" id="srcl"></div></section>
+${TALLY}
+${POTION(4)}
+${STAGES}
 <section><h3>גביעי הטקסים</h3><div class="pod" id="pod"></div><p id="nextc"></p></section>
-<section><h3>אבני דרך <small id="msp"></small></h3><div class="ms" id="ms"></div><button class="more" id="allm">לכל אבני הדרך</button><div class="near" id="near"></div></section>
+${JOURNEY(5)}
+${FLOW}
+${SHAPE(6)}
 <section><h3>מתי נסגרים קווסטים</h3><canvas id="clk" role="img" aria-label="שעון של 24 שעות, לפי כמות הקווסטים"></canvas><p id="clkp"></p></section>
-<section class="last"><h3>שיאים <small>מכל הזמנים</small></h3><div class="rec"><canvas class="rb"></canvas><span>היום הכי טוב</span><b id="rday"></b><canvas class="rb"></canvas><span>השבוע הכי טוב</span><b id="rweek"></b><canvas class="rb"></canvas><span>עד הכספת הבאה</span><b id="tov"></b></div></section></div>`;
+<section><h3>מה מספרים בטברנה</h3><div class="ins" id="ins"></div></section>
+<section data-ly><p class="wl">WORLD 7</p><h3>אבני דרך <small id="msp"></small></h3><div class="ms" id="ms"></div><button class="more" id="allm">לכל אבני הדרך</button><div class="near" id="near"></div></section>
+${WALLET}
+<section class="last" data-ly><p class="wl">WORLD 8</p><h3>שיאים <small>מכל הזמנים</small></h3><div class="rec"><canvas class="rb"></canvas><span>היום הכי טוב</span><b id="rday"></b><canvas class="rb"></canvas><span>השבוע הכי טוב</span><b id="rweek"></b><canvas class="rb"></canvas><span>עד הכספת הבאה</span><b id="tov"></b></div></section></div>`;
 
 const lo = (c, d = 2) => { const w = Math.round(c.clientWidth / d), h = Math.round(c.clientHeight / d); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return [c.getContext('2d'), w, h]; };
 const vis = el => { const r = el.getBoundingClientRect(); return r.bottom > -20 && r.top < innerHeight + 20; }; // only what is on screen is drawn
@@ -33,6 +41,7 @@ export function mount(root, { day, dig, look, back, again, onDay, onShop, onMile
   const dayOf = i => memo[i] ||= dayRows(ymd(dateOf(i))).map(q => { const d = new Date(q.t); return { k: q.k === 5 ? 4 : q.k, m5: q.k === 5 ? keyOf(q) : '', e: q.e, n: q.n, c: q.c, m: d.getHours() * 60 + d.getMinutes() }; });
   const span = (a, n) => Array.from({ length: n }, (_, i) => dayOf(a + i)).flat(), days = Object.values(L.rows).filter(r => !r.x && r.k < 4).map(r => r.day).sort(), age = days.length ? Math.max(0, daysBetween(fromYmd(days[0]), day)) + 1 : 1; // how long there is something to count
   const sums = Array.from({ length: age }, (_, i) => sum(dayOf(i))), best = Math.max(0, ...sums), week = Math.max(0, ...sums.map((_, i) => sums.slice(i, i + 7).reduce((a, v) => a + v, 0))), all = total(), vault = [10000, 25000, 50000, 100000, 250000, 500000, 1e6].find(v => v > all) || all * 2;
+  const mx = more(root, { day, age });
   const rits = new Map(); span(0, Math.max(age, 100)).forEach(e => { if (e.k === 1 && !rits.has(e.n)) rits.set(e.n, e.e); });
   $('.t').classList.toggle('long', all >= 1e4); $('#rday').textContent = num(best); $('#rweek').textContent = num(week); $('#tov').textContent = num(vault - all);
 
@@ -58,7 +67,7 @@ export function mount(root, { day, dig, look, back, again, onDay, onShop, onMile
     const gap = hab[3]?.d ? hab[2].d - hab[3].d + 1 : 0; $('#nextc').innerHTML = `<small>${!hab[0]?.d ? 'שלושת הטקסים שיסומנו בהכי הרבה ימים יקבלו כאן גביע.' : gap ? `הבא בתור: ${esc(hab[3].e)} ${esc(hab[3].m)}. ${gap === 1 ? 'עוד יום אחד' : `עוד ${gap} ימים`} והוא נכנס לתמונה.` : ''}</small>`;
     const C = {}; cur.forEach(e => { if (e.m5) C[e.m5] = (C[e.m5] || 0) + 1; }); const M = Object.keys(MILE).filter(x => C[x]).sort((a, b) => C[a] - C[b] || MILE[b].c - MILE[a].c).slice(0, 8).map(x => [x, C[x]]); // the rare ones first
     $('#msp').textContent = PER[per][3]; $('#ms').innerHTML = M.map(([i, c]) => `<div><canvas data-m="${i}"></canvas><b>${MILE[i].n}</b><bdi>×${c}</bdi></div>`).join(''); won = $all('#ms canvas');
-    const top = hrs.indexOf(Math.max(...hrs)); $('#clkp').innerHTML = `<small>${n ? `השעה החזקה: ${hh(top)} עד ${hh(top + 1)}` : 'השעון מתמלא לפי השעה שבה סימנת.'}</small>`; $all('#pers button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === per));
+    const top = hrs.indexOf(Math.max(...hrs)); $('#clkp').innerHTML = `<small>${n ? `השעה החזקה: ${hh(top)} עד ${hh(top + 1)}` : 'השעון מתמלא לפי השעה שבה סימנת.'}</small>`; $all('#pers button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === per)); mx.update(per, len);
     const c = $('#heat'), w = day.getDay(), q = per === 'q', rows = monthRows(); $('#hwrap').className = 'per-' + per; c.style.aspectRatio = per === 'w' ? '7/1.5' : q ? `${Math.ceil((90 - w) / 7) + 1}/7` : `7/${rows}`; $('#wk').innerHTML = HL.map(x => `<span>${x}</span>`).join(''); lay = '';
   }
   const place = (w, h) => {
@@ -92,7 +101,7 @@ export function mount(root, { day, dig, look, back, again, onDay, onShop, onMile
   return (t, sky) => {
     piles.forEach(p => p.hopping(t) && p.draw(t)); // a tapped heap moves at the full frame rate
     const fast = t - mixAt < 1.2 || t - pt < .8 || t - PB.at < .4; if (!fast && t - last < 1 / 12) return; const tick = t - last >= 1 / 12; if (tick) last = t;
-    if (vis($('#pers'))) drawBar($('#pers canvas'), keys.indexOf(per), t, PB); if (vis($('#heat'))) heat(t); if (!tick) return; ground(t);
+    if (vis($('#pers'))) drawBar($('#pers canvas'), keys.indexOf(per), t, PB); if (vis($('#heat'))) heat(t); if (!tick) return; ground(t); mx.draw(t);
     if (vis($('.sth'))) { const e = cap((t - t0) / 1.8, 0, 1); num1.textContent = num(Math.round(all * (still ? 1 : 1 - (1 - Math.floor(e * 24) / 24) ** 3))); spinCoin($('#stc'), still ? 0 : t * .55, 66); totem($('#totem'), all, t, wild.tot); piles.forEach(p => { const b = p.cv.getBoundingClientRect(); if (b.right > 0 && b.left < innerWidth) p.draw(t); }); QL.drawScene(sc, { ...look, time: 'night', weather: look.sky === 'snow' ? 'snow' : 'sun' }, sky, { cssW: sc.clientWidth, cssH: sc.clientHeight, ground: .93, calmTo: .4 }); }
     if (won.length && vis($('#ms'))) won.forEach((c, i) => QL.badge(c, MILE[c.dataset.m], t + i * .7)); if (vis($('#srcb'))) { strip($('#srcb'), A.k); if (A.old) strip($('#srcp'), A.old); }
     if (vis($('#pod'))) { let j = 0; const cv = $all('.cup'); ['silver', 'gold', 'bronze'].forEach((m, i) => { if (A.cup[i]) QL.cup(cv[j++], m, A.cup[i].e, t + i * 1.3); }); }
@@ -108,14 +117,14 @@ const FIND = [[], [['cart', '#8a7ad0', '#5b3fc4', '#3cc4dc'], ['shell', '#ff7ad9
 const stamp = (g, s, x, y, p, flip) => s.forEach((r, j) => [...r].forEach((c, i) => { const k = 'abc'.indexOf(c); if (k >= 0 && p[k]) { g.fillStyle = p[k]; g.fillRect(x + (flip ? r.length - 1 - i : i), y + j, 1, 1); } }));
 const wob = (j, x) => Math.round(Math.sin(x * .05 + j * 2.1) * 3 + Math.sin(x * .16 + j * 4.7) * 1.6);
 function strata(root) {
-  const b = root.querySelector('#stb'), c = root.querySelector('#strata'), l = root.querySelector('#life'), se = [...b.querySelectorAll('section')]; let was = '', tops = [], spark = [];
+  const b = root.querySelector('#stb'), c = root.querySelector('#strata'), l = root.querySelector('#life'), se = [...b.querySelectorAll('section[data-ly]')]; /* a layer for each chapter of the page */ let was = '', tops = [], spark = [];
   const dig = () => {
     const W = Math.ceil(b.clientWidth / 2), H = Math.ceil(b.clientHeight / 2), key = [W, H, ...se.map(s => s.offsetTop)].join(); if (key === was || !W) return; was = key; c.width = l.width = W; c.height = l.height = H;
     tops = se.map((s, j) => (j ? Math.round(s.offsetTop / 2) - 18 : -20)); spark = []; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data, r = rng(5), veins = Array.from({ length: 4 }, (_, i) => [W * (.04 + i * .068), r() * 6, i]);
     for (let x = 0; x < W; x++) { let j = 0; for (let y = 0; y < H; y++) { while (j < 7 && y >= tops[j + 1] + wob(j + 1, x)) j++; const [a, z, e] = EARTH[j], top = tops[j] + wob(j, x), end = tops[j + 1] ?? H, u = (y - top) / (end - top), n = N[y & 31][x & 31], dy = y - top; let q = n < .62 * (1 - u) ** 1.5 ? z : a;
       if (j && (dy < 2 || (dy < 12 && n > .25 + dy / 14))) q = e; const near = (tops[j + 1] ?? 1e6) + wob(j + 1, x) - y; if (near < 9 && n > .35 + near / 13) q = EARTH[7][0];
       const side = Math.min(x, W - 1 - x); if (side < 7 && n > .45 + side / 12) q = z; // the walls close in at the edges
-      if (j === 2) for (const [vx, ph, k] of veins) { const s = Math.abs(x - vx - Math.sin(y * .09 + ph) * 4); if (s < 2.4 && n < .34 - s * .1 && dy > 3) q = CR4[k]; }
+      if (j === 2) for (const [vx, ph, k] of veins) { const s = Math.abs(x - vx - Math.sin(y * .09 + ph) * 4); if (s < 2.4 && n < .34 - s * .1 && dy > 3 && dy < 110) q = CR4[k]; }
       if (j === 7) { const m = H - 4 - 34 * Math.exp(-(((x - W * .42) / (W * .34)) ** 2)) - Math.abs(Math.sin(x * .9)) * 1.4; if (y > m) q = n > .72 ? [255, 251, 224] : n > .3 ? [255, 201, 58] : n > .12 ? [242, 139, 56] : [122, 59, 28]; }
       const i = (y * W + x) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255; } } g.putImageData(im, 0, 0);
     for (let j = 1; j < 8; j++) { const F = FIND[j]; F.forEach((f, i) => { const x = Math.round(10 + (i + .15 + r() * .5) * (W * .36) / F.length), y = tops[j] + 13 + Math.round(r() * 5) + wob(j, x); stamp(g, BUR[f[0]], x, y, f.slice(1), r() > .5); if (f[0] !== 'bone' && f[0] !== 'egg') spark.push([x + 2 + (r() * 4 | 0), y + 1 + (r() * 2 | 0), r() * 6]); }); for (let i = 0; i < 16; i++) { const x = r() * W | 0, y = tops[j] + 8 + r() * 14 | 0; g.fillStyle = r() > .5 ? '#ffffff22' : '#0a062088'; g.fillRect(x, y, 2 + r() * 3, 1 + r() * 2); } }

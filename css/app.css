@@ -265,3 +265,21 @@ dialog.slot>div:not(.cbar){display:flex;flex-direction:column;min-height:calc(10
 /* 0.9.30: in a swap each page keeps its own ground and spacing, so the one leaving doesn't change under the one coming in */
 dialog.swap>div[data-k]{background:var(--d1);min-height:100dvh;box-sizing:border-box}dialog.swap>div[data-k~=st]{background:var(--d0)}
 .grid.t3{grid-auto-rows:1fr} /* every row of Bounties as high as the highest, with a label on top or not */
+/* the statistics page's chapters, and its newer parts */
+.stb .wl{font:400 13px/1 var(--px);letter-spacing:2px;color:#ffd84d;margin:0 0 8px;opacity:.8;direction:ltr;text-align:right}
+.stb h4{font-size:15px;margin:16px 0 4px;color:var(--a2)}.stb h4 small{font-weight:500;font-size:13px;opacity:.8;margin-right:6px}
+.tly{display:grid;gap:9px;font-weight:600;font-size:15px}.tly>div{display:flex;align-items:baseline;gap:8px}.tly em{flex:none;width:10px;height:10px}.tly i{flex:1;border-bottom:2px dotted #ffffff38;transform:translateY(-4px)}
+.tly b{font:400 24px/1 var(--px);direction:ltr;color:#fffbe0;font-variant-numeric:tabular-nums}.tly .tot{border-top:2px solid #ffffff2a;padding-top:10px}.tly .tot b{font-size:34px;color:#ffd84d}
+#tlyb{height:14px;margin-top:14px;image-rendering:pixelated}#tlyp,#shp{margin-top:12px}
+.pot{display:grid;grid-template-columns:120px 1fr;gap:18px;align-items:center}#potc{width:120px;height:150px;image-rendering:pixelated}.pot .src{flex-direction:column;gap:8px;font-size:15.5px}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}.chips span{padding:4px 9px;font-size:13.5px;font-weight:600;background:#ff7ad929;box-shadow:inset 0 0 0 2px #ff7ad966}
+.sg{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;align-items:center;padding:7px 0}.sg .se{font-size:26px;text-align:center}.sg b{display:block;font-size:15px;line-height:1.3}.sg small{color:var(--a2);font-size:13.5px}.sg canvas{image-rendering:pixelated}
+#jrc{height:96px;margin-top:14px;image-rendering:pixelated}#btc{height:120px;image-rendering:pixelated}#wac{height:110px;margin-top:14px;image-rendering:pixelated}
+.bl{display:flex;flex-direction:row;margin-top:4px;font:600 12px/1 'IBM Plex Sans Hebrew',sans-serif;color:var(--a2)}.bl span{flex:1;text-align:center;white-space:nowrap}
+.stb #btl{margin-top:10px}
+.inv{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.inv span{position:relative;display:grid;place-items:center;width:52px;height:56px;font-size:25px;background:#0a0620aa;box-shadow:inset 0 0 0 2px #ffffff2e,inset 0 -4px 0 #00000055}.inv bdi{position:absolute;bottom:3px;left:4px;font:400 13px/1 var(--px);color:#ffd84d}
+.bst{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.bst>div{padding:9px 11px;background:#0a062066;box-shadow:inset 0 0 0 2px #ffffff1c}.bst>.w{grid-column:1/-1}.bst b{display:block;font:400 28px/1 var(--px);color:#ffd84d;direction:ltr;text-align:right;margin-bottom:4px}.bst small{font-size:13px;font-weight:600;color:var(--a2)}
+.shp{display:grid;grid-template-columns:74px repeat(7,1fr);gap:4px;align-items:center;font-weight:600;font-size:13px}.shp>span{white-space:nowrap}.shp>span i{display:inline-block;width:8px;height:8px;margin-left:5px}.shp .hd{text-align:center;color:var(--a2)}
+.shp>i{aspect-ratio:1;background-size:64px 64px;image-rendering:pixelated;box-shadow:inset 0 0 0 1px #ffffff14}.shp>i.top{animation:hot 1.2s steps(2) infinite;box-shadow:inset 0 0 0 2px #fffbe0}@keyframes hot{50%{filter:brightness(1.45)}}
+.col{display:grid;gap:12px;margin-top:6px}.col>div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;font-weight:600;font-size:14.5px}.col bdi{font:400 18px/1 var(--px)}.col .sl{grid-column:1/-1;display:flex;gap:4px}.col .sl i{flex:1;height:14px;background:#24384f;box-shadow:inset 0 -3px 0 #16243a}.col .sl i.on{background:#3cc4dc;box-shadow:inset 0 -3px 0 #1c9db8,inset 0 2px 0 #ffffff59}
+@media (prefers-reduced-motion:reduce){.shp>i.top{animation:none}}

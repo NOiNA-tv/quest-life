@@ -20,6 +20,7 @@ const asTask = r => ({ id: r.id, listId: LIST.id, listTitle: LIST.title, title: 
 /* what the app shows: open bounties, and those done since the day turned (03:00) */
 export const list = () => { const d0 = new Date(); d0.setHours(3, 0, 0, 0); if (new Date().getHours() < 3) d0.setDate(d0.getDate() - 1); return Object.values(S.rows).filter(r => r.status !== GONE && (r.status !== DONE || (r.done || r.u) >= +d0)).map(asTask); };
 /* bounties ticked on the widget that the app hasn't played yet */
+export const rows = () => Object.values(S.rows); /* every bounty this device knows, for the statistics */
 export const moved = () => S.imported;
 export const ticks = () => Object.values(S.rows).filter(r => !r.status && r.w).map(r => r.id);
 
