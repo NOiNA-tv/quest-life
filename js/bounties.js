@@ -6,12 +6,12 @@ import { sync as ledgerSync } from './ledger.js';
 const local = { get(k) { try { return JSON.parse(localStorage.getItem('ql:' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('ql:' + k, JSON.stringify(v)); } catch { /* full */ } } }; /* its own, so the modules can load in any order */
 
 export const TAB = 'בונטיז', LIST = { id: 'ql', title: 'Quest Life' };
-const HEAD = ['מזהה', 'משימה', 'הערות', 'תאריך', 'תזכורת', 'מצב', 'וידג׳ט', 'מטבעות', 'נוסף', 'מקור', 'עודכן'];
+const HEAD = ['מזהה', 'משימה', 'הערות', 'תאריך', 'תזכורת', 'מצב', 'וידג׳ט', 'מטבעות', 'נוסף', 'מקור', 'עודכן', 'אימוג׳י'];
 const DONE = 'בוצע', GONE = 'נמחק', SRC = { app: 'אפליקציה', widget: 'וידג׳ט', tasks: 'Google Tasks' };
 /* a row: { id, title, notes, due, status: '' | DONE | GONE, w: the day the widget ticked it, added, src, u } */
 const S = local.get('bty') || { rows: {}, imported: false };
 const keep = () => local.set('bty', S);
-export const hooks = { coins: () => '', remind: () => '', changed: () => {}, took: () => {} }; /* set by the app: what the widget shows, and a call after news from the sheet */
+export const hooks = { coins: () => '', remind: () => '', emoji: () => '', changed: () => {}, took: () => {} }; /* set by the app: what the widget shows, and a call after news from the sheet */
 
 const now = () => Date.now(), ymd = d => new Date(d - 3 * 36e5).toLocaleDateString('en-CA');
 const uid = () => 'q' + now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -37,7 +37,7 @@ export const store = {
   async moveTask(task) { return task.id; },
 };
 
-const toRows = () => [HEAD, ...Object.values(S.rows).filter(r => !r.status || now() - r.u < 30 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => { const t = asTask(r); return [r.id, r.title, r.notes || '', r.due || '', r.status ? '' : hooks.remind(t) || '', r.status, r.w || '', r.status ? '' : String(hooks.coins(t) || ''), r.added || '', r.src || '', new Date(r.u).toISOString()]; })]; /* done and deleted rows stay a month, so another phone learns of it, then leave the sheet (the coins stay in the ledger) */
+const toRows = () => [HEAD, ...Object.values(S.rows).filter(r => !r.status || now() - r.u < 30 * 864e5).sort((a, b) => (a.at || 0) - (b.at || 0)).map(r => { const t = asTask(r); return [r.id, r.title, r.notes || '', r.due || '', r.status ? '' : hooks.remind(t) || '', r.status, r.w || '', r.status ? '' : String(hooks.coins(t) || ''), r.added || '', r.src || '', new Date(r.u).toISOString(), hooks.emoji(t) || '']; })]; /* done and deleted rows stay a month, so another phone learns of it, then leave the sheet (the coins stay in the ledger) */
 
 function merge(t) { /* → true when this device knows something the sheet doesn't */
   let mine = false, news = false; const seen = new Set(), took = [];

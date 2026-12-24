@@ -2,7 +2,7 @@
 /* global QL */
 import { auth } from './auth.js';
 import { APP_VERSION, DIGEST_URL } from './config.js';
-import { state, init, refresh, subscribe, emit, toasts, undoToast, toast as plain, eventsOn, allTaskRoots, toggleTask, addTask, updateTask, deleteTask, setTaskReminder, reminderOf, nextUp, hasTaskList, TASK_LIST } from './data.js';
+import { state, api, init, refresh, subscribe, emit, toasts, undoToast, toast as plain, eventsOn, allTaskRoots, toggleTask, addTask, updateTask, deleteTask, setTaskReminder, reminderOf, nextUp, hasTaskList, TASK_LIST } from './data.js';
 import { H, loadHabits, sorted, valueOn, setValue, saveHabit, deleteHabit, habitById, reorder, CYCLES, charge } from './habits.js';
 import { weather, wmo, weatherLink, outfit, digestIndex } from './extras.js';
 import { parseHebrew } from './voice.js';
@@ -120,6 +120,7 @@ subscribe(() => { if (!wT) wT = setTimeout(() => { wT = 0; wSync(); }, 4000); bq
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !booting) wSync(true); }); /* back from the home screen: read the widget's ticks */
 function bq() { /* a Bounty ticked on the widget waits for its tab; a tick taken back there leaves the queue */ const q = wq(), t = ticks(), b = [...q.b.filter(id => t.includes(id)), ...t.filter(id => !q.b.includes(id))]; if (String(b) !== String(q.b)) { q.b = b; local.set('wq', q); wPlay(); } }
 bhooks.coins = t => eco()[level(t)];
+bhooks.emoji = t => split(t.title, '📝').e; /* the widget shows the same emoji as the app */
 bhooks.took = (id, title, remind, coins) => { /* a Bounty added on the widget, with its coins and reminder chosen there */ const c = +coins, l = Object.keys(LEVELS).find(k => c && (c === eco()[k] || c === ECO[k])); if (l && l !== guess(title)) setPref('lvl:' + id, l); setPref('seen:' + id, key());
   const m = /^(\d{4}-\d\d-\d\d) (\d\d):(\d\d)$/.exec(remind || ''), at = m && new Date(+m[1].slice(0, 4), +m[1].slice(5, 7) - 1, +m[1].slice(8), +m[2], +m[3]); if (at && at > new Date() && !reminderOf(id)) setTimeout(() => setTaskReminder(id, at), 1500); }; bhooks.remind = t => { const r = reminderOf(t.id); return r ? `${ymd(r.time)} ${hm(r.time)}` : ''; };
 let wOn = 0; async function wPlay() { // the full mark, with its sound, coins and toast, once its tab is open
