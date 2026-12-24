@@ -91,15 +91,16 @@ const wet = e => { const w = [wx?.today, wx?.tomorrow].find(x => x?.date === evD
 function skipEvent(e) { const s = split(e.title, '📅'), id = evId(e); if (has(id)) refund(id, '↩', 'לא הייתי', s.n); else award({ id, day: evDay(e), t: +e.end, k: 0, e: s.e, n: s.n, c: eventCoins(eco(), e) }, document.querySelector(`[data-id="${CSS.escape(id)}"]`), 'בכל זאת הייתי!'); if (has(id)) { wet(e); tally(); } }
 
 /* ---------- home-screen widgets: a 'widget' tab in the coins sheet. A tick there waits here, then plays on its own tab ---------- */
-const WT = 'widget', WH = ['סוג', 'מזהה', 'אימוג׳י', 'שם', 'פרטים', 'מטבעות', 'באפליקציה', 'בוידג׳ט', 'יום', 'עודכן', 'יעד', 'בתוכנית'];
+const WT = 'widget', WH = ['סוג', 'מזהה', 'אימוג׳י', 'שם', 'פרטים', 'מטבעות', 'באפליקציה', 'בוידג׳ט', 'יום', 'עודכן', 'יעד', 'בתוכנית', 'נותר'];
 /* a tick from the widget: the day, and '#3' when it means the third time that day. The app plays marks up to that count, so reading it twice adds nothing */
 const wTick = v => { const m = /^(\d{4}-\d\d-\d\d)(?:#(\d+))?$/.exec(String(v || '')); return m ? { d: m[1], n: Math.min(20, +m[2] || 1) } : null; };
 const goal = (h, p = todayPlan()) => Math.max(1, p?.ids?.includes(h.id) ? p.x?.[h.id] || 1 : 0, h.period === 'day' && h.times > 1 ? h.times : 0); /* how many times today: the day's plan, or a ritual that is several times a day by itself */
 const wq = () => local.get('wq') || { r: [], b: [] }, wkeep = q => { local.set('wq', q); emit(); }, nap = ms => new Promise(r => setTimeout(r, ms));
+const left = (h, v) => { const c = power(h); return !c || v || c.left > 7 ? '' : c.left > 0 ? (c.left === 1 ? 'מחר' : 'עוד ' + long(c.left)) : c.left < 0 ? 'מחכה לך' : 'היום'; }; /* as the tile says it, from a week before */
 function wRows() {
   const k = key(), q = wq(), out = [WH];
   const p = todayPlan();
-  for (const h of rituals()) { const v = valueOn(h, day), w = q.r.find(x => x.id === h.id); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? String(v) : '', w ? w.d + (w.n > 1 ? '#' + w.n : '') : '', k, '', String(goal(h, p)), p?.ids?.includes(h.id) ? '1' : '']); }
+  for (const h of rituals()) { const v = valueOn(h, day), w = q.r.find(x => x.id === h.id); out.push(['R', h.id, h.emoji || '', h.name, v > 1 ? `${v} פעמים היום` : '', habitCoins(eco(), tier(lastMark(H.log, h.id, day), day), v + 1, lvlH(h)), v ? String(v) : '', w ? w.d + (w.n > 1 ? '#' + w.n : '') : '', k, '', String(goal(h, p)), p?.ids?.includes(h.id) ? '1' : '', left(h, v)]); }
   /* Bounties have their own tab now, which the widget reads and writes itself */
   return out;
 }
@@ -132,7 +133,7 @@ let wOn = 0; async function wPlay() { // the full mark, with its sound, coins an
   finally { wOn = 0; }
 }
 
-function asked() { /* the widget's + opens the app here: Bounties, with a new one to fill in */ if (!/[?&]add=b\b/.test(location.search)) return; history.replaceState(history.state, '', location.pathname); const open = () => setTimeout(() => can().then(ok => ok && editor('t')), 350); if (tab === 2) open(); else go(2, open); }
+function asked() { /* a widget opens the app here: ?tab=r Rituals, ?tab=b Bounties, ?add=b Bounties with a new one to fill in */ const t = /[?&]tab=([rb])\b/.exec(location.search); if (t) { history.replaceState(history.state, '', location.pathname); go(t[1] === 'r' ? 1 : 2); return; } if (!/[?&]add=b\b/.test(location.search)) return; history.replaceState(history.state, '', location.pathname); const open = () => setTimeout(() => can().then(ok => ok && editor('t')), 350); if (tab === 2) open(); else go(2, open); }
 addEventListener('pageshow', e => { if (e.persisted) asked(); });
 
 /* ---------- milestones ---------- */
