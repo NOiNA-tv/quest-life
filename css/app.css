@@ -92,7 +92,7 @@ h3{font-size:19px;margin:26px 0 10px}.hh{display:flex;justify-content:space-betw
 .mg .now{background:var(--d3);color:var(--a1)}
 .mg button[aria-pressed=true]{background:var(--cy);color:#06143a}
 
-dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;padding:0 0 26px}.sth>*{position:relative}#sts{position:absolute;inset:0;width:100%;height:100%}.sbar{display:flex;direction:ltr;align-items:center;gap:10px;height:60px;padding:0 16px}.sbar .x{margin-left:auto}.sth .t{display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr;padding:6px 18px 0;font:400 88px/1 var(--px)}.sth .t.long{font-size:66px;gap:8px}.sth .t canvas{width:66px;height:66px}#stn{text-shadow:0 3px 0 var(--d0)}
+dialog.st{background:var(--d0)}dialog.st>div:not([data-k]),dialog>div[data-k~=st]{padding:0}.sth{position:relative;padding:0 0 26px}.sth>*{position:relative}#sts{position:absolute;inset:0;width:100%;height:100%}.sbar{display:flex;direction:ltr;align-items:center;gap:10px;height:60px;padding:0 16px}.sbar .x{margin-left:auto}.sth .t{display:flex;align-items:center;justify-content:center;gap:12px;direction:ltr;padding:6px 18px 0;font:400 88px/1 var(--px)}.sth .t.long{font-size:66px;gap:8px}.sth .t canvas{width:66px;height:66px}#stn{text-shadow:0 3px 0 var(--d0)}
 .tl{display:flex;gap:6px;direction:ltr;overflow-x:auto;align-items:flex-end;padding:10px 14px;scroll-snap-type:x proximity;scrollbar-width:none}.tl button{flex:none;width:104px;text-align:center;scroll-snap-align:start;font-size:14px;font-weight:600;line-height:1.2;text-shadow:0 2px 0 var(--d0),2px 0 0 var(--d0),-2px 0 0 var(--d0),0 -2px 0 var(--d0)}.tl canvas{width:104px;aspect-ratio:112/66}.tl b{font:400 25px/1 var(--px);display:block}.tl small{font-size:14px}.tl button:first-child{width:168px}.tl button:first-child canvas{width:168px}.tl button:first-child b{font-size:44px}.tl button:first-child small{font-size:16px}
 .stb{position:relative}.stb>section{position:relative;padding:0 18px 58px}.stb>.first{padding-top:16px}.stb>.last{padding-bottom:calc(104px + env(safe-area-inset-bottom))}.stb section>canvas{width:100%}#strata,#life{position:absolute;inset:0;width:100%;height:100%}.stb h3{font-size:20px;margin:0 0 10px;text-shadow:0 2px 0 var(--d0)}.stb .hh{margin-bottom:8px}.stb .hh h3{margin:0}.stb p{margin:0}
 .pers{display:grid;grid-template-columns:repeat(3,1fr);position:relative;background:var(--d2);box-shadow:inset 0 4px 0 #0a062080,inset 0 -2px 0 #ffffff1c;color:var(--a2);clip-path:var(--pxc);height:48px}.pers canvas{position:absolute;inset:0;width:100%;height:100%}.pers button{position:relative;font-weight:700;font-size:17px}.pers button[aria-selected=true]{color:#1c0f3d}.sumr{display:flex;align-items:center;gap:14px;margin-top:14px;font-weight:600;line-height:1.35}.sumr>b{flex:none;font:400 54px/.9 var(--px);color:#ffd84d;direction:ltr}.up{color:#7be0a0}.dn{color:#ff9ec9}
@@ -152,10 +152,10 @@ dialog.st{background:var(--d0)}dialog.st>div{padding:0}.sth{position:relative;pa
 
 /* the shop has its own colours: a merchant's den in deep green, mint for what is chosen, copper for prices. No purple, yellow or cyan */
 dialog.shop{--d0:#041f1a;--d1:#08291f;--d2:#0e3a2e;--d3:#13503f;--d4:#1d7a5e;--a1:#9df2c8;--a2:#bfe3d2;--cy:#5be0a8;--mute:#bfe3d2;background:var(--d1)}
-dialog.shop .good,dialog.shop .opt{box-shadow:inset 0 -4px 0 #0a3428,inset 0 2px 0 #ffffff14}
-dialog.shop .purse b,dialog.shop .pr,dialog.shop .opt small bdi,dialog.shop .hist li>bdi,dialog.shop .good.can small:last-of-type{color:#ffac80}
-dialog.shop .opt[aria-pressed=true],dialog.shop .big{color:#0b3f33;box-shadow:inset 0 -4px 0 #1fae86,inset 0 2px 0 #ffffff59}
-dialog.shop .big:disabled{background:var(--d3);color:var(--a2);box-shadow:none}
+:is(dialog.shop,[data-k~=shop]) .good,:is(dialog.shop,[data-k~=shop]) .opt{box-shadow:inset 0 -4px 0 #0a3428,inset 0 2px 0 #ffffff14}
+:is(dialog.shop,[data-k~=shop]) .purse b,:is(dialog.shop,[data-k~=shop]) .pr,:is(dialog.shop,[data-k~=shop]) .opt small bdi,:is(dialog.shop,[data-k~=shop]) .hist li>bdi,:is(dialog.shop,[data-k~=shop]) .good.can small:last-of-type{color:#ffac80}
+:is(dialog.shop,[data-k~=shop]) .opt[aria-pressed=true],:is(dialog.shop,[data-k~=shop]) .big{color:#0b3f33;box-shadow:inset 0 -4px 0 #1fae86,inset 0 2px 0 #ffffff59}
+:is(dialog.shop,[data-k~=shop]) .big:disabled{background:var(--d3);color:var(--a2);box-shadow:none}
 /* settings on one page: a band for each subject, joined by dither like the statistics page. Anything raised on a ledge can be pressed; flat text only tells */
 dialog.set1{background:#1c0f3d}dialog.set1>div{position:relative;padding:0 0 env(safe-area-inset-bottom)}.set1 .sh{position:relative;background:none;padding:18px 18px 6px;margin:0}.den{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .bd{position:relative;padding:14px 18px 56px}
@@ -213,7 +213,7 @@ dialog.swap>div.old{position:absolute;left:0;right:0;top:0;pointer-events:none}d
 .t3 .q.old1{background:light-dark(color-mix(in srgb,var(--soft) 84%,#8aa67c),color-mix(in srgb,var(--soft) 82%,#5d7a55))}.t3 .q.old2{background:light-dark(color-mix(in srgb,var(--soft) 70%,#86a076),color-mix(in srgb,var(--soft) 64%,#4f6a48))}.t3 .q.old3{background:light-dark(color-mix(in srgb,var(--soft) 48%,#8f9e78),color-mix(in srgb,var(--soft) 40%,#3e4f35))}
 .old1::before,.old2::before,.old3::before{content:'';position:absolute;inset:0 0 4px;pointer-events:none;image-rendering:pixelated;background:var(--ov)}
 .old2::after,.old3::after{content:'';position:absolute;inset:0;pointer-events:none;background:var(--sporea) 0 0/64px 64px;animation:spore 1.4s steps(1) infinite}@keyframes spore{50%{background-image:var(--sporeb)}}
-dialog.shop .shd{align-items:center;min-height:44px;margin:0 -2px 6px}dialog.shop .shd h2{margin:0;font-size:24px}
+:is(dialog.shop,[data-k~=shop]) .shd{align-items:center;min-height:44px;margin:0 -2px 6px}:is(dialog.shop,[data-k~=shop]) .shd h2{margin:0;font-size:24px}
 #toast.shop{--a:#5be0a8;--b:#1fae86;background:#06302c;color:#06302c}
 #pop{max-height:84dvh}#pop>div{padding:18px 18px calc(24px + env(safe-area-inset-bottom))}
 /* the "new" disc: pink, cut in 2px steps, and a glint that comes and goes */
@@ -229,7 +229,7 @@ dialog{overflow-x:hidden}
 .cbar{position:sticky;top:env(safe-area-inset-top);margin:0 0 -60px}
 .opt{position:relative}.opt .tag{position:absolute;top:6px;left:6px;width:18px;height:18px;image-rendering:pixelated;shape-rendering:crispEdges}
 .opt small:empty{min-height:20px}
-dialog.shop .hd h2[data-back]{cursor:pointer}
+:is(dialog.shop,[data-k~=shop]) .hd h2[data-back]{cursor:pointer}
 /* 0.9.28: dither on every card of Journey, Rituals and Bounties, over any colour and state */
 .q:not(.add),.ev:not(.plus){background-image:var(--lite),var(--shade)!important;background-position:0 2px,0 calc(100% - 4px)!important;background-size:64px 24px,64px 80px!important;background-repeat:repeat-x!important;image-rendering:pixelated}
 .tabs{top:calc(env(safe-area-inset-top) + 50px)}
@@ -240,7 +240,7 @@ dialog.shop .hd h2[data-back]{cursor:pointer}
 .opt.no{animation:nope .3s steps(6)}
 @keyframes nope{0%,100%{transform:none}25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 .skin .draw{margin-top:10px}
-dialog.shop .draw.poor{background:var(--d3);color:var(--a2);box-shadow:inset 0 -4px 0 #00000040}
+:is(dialog.shop,[data-k~=shop]) .draw.poor{background:var(--d3);color:var(--a2);box-shadow:inset 0 -4px 0 #00000040}
 .skin .full{margin:10px 0 0;text-align:center}
 .skin .full b{display:inline-block;padding:8px 22px;font:400 24px/1 var(--px);color:#3d2400;background:#ffd84d;clip-path:var(--pxc);box-shadow:inset 0 -4px 0 #f28b38,inset 0 2px 0 #fffbe0;position:relative}
 .skin .full b::after{content:'';position:absolute;inset:-6px;pointer-events:none;background:var(--spark) no-repeat,var(--spark) no-repeat;background-size:0 0,0 0;background-position:100% 0,0 100%;animation:twk 3.6s steps(1) infinite}
@@ -262,3 +262,6 @@ dialog.slot>div:not(.cbar){display:flex;flex-direction:column;min-height:calc(10
 .veilpx{position:fixed;inset:0;width:100%;height:100%;z-index:50;image-rendering:pixelated;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.sp .pr,.won.in b{animation:none}}
 .opt .tag{z-index:1}
+/* 0.9.30: in a swap each page keeps its own ground and spacing, so the one leaving doesn't change under the one coming in */
+dialog.swap>div[data-k]{background:var(--d1);min-height:100dvh;box-sizing:border-box}dialog.swap>div[data-k~=st]{background:var(--d0)}
+.grid.t3{grid-auto-rows:1fr} /* every row of Bounties as high as the highest, with a label on top or not */
