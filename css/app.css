@@ -220,3 +220,13 @@ dialog.shop .shd{align-items:center;min-height:44px;margin:0 -2px 6px}dialog.sho
 .tabs em::before,.toshop b::before{content:'';position:absolute;inset:0;z-index:-1;background:#ff7ad9;clip-path:var(--disc);box-shadow:inset 0 -3px 0 #c94aa8}.tabs em::after,.toshop b::after{content:'';position:absolute;inset:-9px;pointer-events:none;background:var(--spark) no-repeat,var(--spark) no-repeat;background-size:0 0,0 0;background-position:100% 0,0 100%;animation:twk 3.6s steps(1) infinite}
 @keyframes twk{0%{background-size:0 0,0 0}6%{background-size:10px 10px,0 0}10%{background-size:18px 18px,0 0}14%{background-size:10px 10px,0 0}18%{background-size:0 0,0 0}24%{background-size:0 0,10px 10px}28%{background-size:0 0,14px 14px}32%{background-size:0 0,0 0}}
 .q>.nt,.q>.rm{z-index:3}/* above the tile's own button, which covers the whole tile */
+/* 0.9.27: the top row stays in view; pages never scroll sideways; the row of page buttons stays too */
+.bar{position:fixed;top:0;left:0;right:0;max-width:520px;margin:0 auto;box-sizing:border-box;padding:env(safe-area-inset-top) 16px 0;z-index:10;transition:background-color .2s steps(3),box-shadow .2s steps(3)}
+.ui{padding-top:calc(env(safe-area-inset-top) + 44px)}
+.bar.pin{background:var(--deep);box-shadow:0 4px 0 #00000033}
+#wxt{position:fixed;z-index:11;left:max(16px,calc(50% - 244px));right:max(16px,calc(50% - 244px))}
+dialog{overflow-x:hidden}
+.cbar{position:sticky;top:env(safe-area-inset-top);margin:0 0 -60px}
+.opt{position:relative}.opt .tag{position:absolute;top:6px;left:6px;width:18px;height:18px;image-rendering:pixelated;shape-rendering:crispEdges}
+.opt small:empty{min-height:20px}
+dialog.shop .hd h2[data-back]{cursor:pointer}
