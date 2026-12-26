@@ -1,6 +1,7 @@
 // The prize machine: one lever, one reel. Pull the lever down; the reel runs through what this category still holds
 // and stops on one of them. Pixel art at the machine's own size, scaled up whole.
 /* global QL */
+import { px } from './px.js';
 import { still, play, coinSheet } from './fx.js';
 import { pixelate, lockTone } from './shop.js';
 
@@ -11,7 +12,7 @@ const QM = ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..']; // a
 
 export function machine(ctx, kit) {
   const { s } = kit, c0 = kit.price(), poor = c0 > kit.wallet(), pool = kit.pool(), rows = [];
-  const $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לחנות">›</button><h2 data-back>${s.n}</h2></div>
+  const $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לחנות">${px('chevron-right')}</button><h2 data-back>${s.n}</h2></div>
 <div class="mbox"><canvas class="mach" width="${W}" height="${H}" tabindex="0" role="button" aria-label="${poor ? 'אין מספיק מטבעות למשיכה' : 'הידית: למשוך למטה'}"></canvas><div class="won" aria-live="polite"></div></div>
 <div class="sp${poor ? ' poor' : ''}"><b class="pr"><bdi>${kit.num(c0)}</bdi></b><small>${poor ? `חסרים <bdi>${kit.num(c0 - kit.wallet())}</bdi>` : kit.test ? 'סיבוב ניסיון: שום דבר לא נקנה' : 'מושכים את הידית למטה'}</small></div>`, s.n, 'full shop slot', 'shop');
   const root = $$('div'), dlg = root.parentElement, cv = root.querySelector('.mach'), g = cv.getContext('2d'), won = root.querySelector('.won'), sp = root.querySelector('.sp');

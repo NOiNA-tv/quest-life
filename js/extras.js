@@ -8,9 +8,13 @@ const WMO = [
   [[45, 48], '🌫️', 'ערפל'], [[51, 53, 55, 56, 57], '🌦️', 'טפטוף'], [[61, 63, 65, 66, 67, 80, 81, 82], '🌧️', 'גשם'],
   [[71, 73, 75, 77, 85, 86], '🌨️', 'שלג'], [[95, 96, 99], '⛈️', 'סופת רעמים'],
 ];
+// the same codes as pixel icons (js/px.js), by day and by night
+const PX = [[[0], 'sun', 'moon'], [[1, 2], 'cloud-sun', 'cloud-moon'], [[3], 'cloud'], [[45, 48], 'fog'], [[51, 53, 55, 56, 57], 'drizzle'],
+  [[61, 63, 65, 66, 67, 80, 81, 82], 'rain'], [[71, 73, 75, 77, 85, 86], 'snowflake'], [[95, 96, 99], 'zap']];
 export function wmo(code, isDay = 1) {
   const row = WMO.find(r => r[0].includes(code)) || WMO[3];
-  return { icon: !isDay && row[3] ? row[3] : row[1], label: row[2] };
+  const p = PX.find(r => r[0].includes(code)) || PX[3];
+  return { icon: !isDay && row[3] ? row[3] : row[1], label: row[2], px: !isDay && p[2] ? p[2] : p[1] };
 }
 
 const FALLBACK = { lat: 32.0853, lon: 34.7818, city: 'תל אביב' };

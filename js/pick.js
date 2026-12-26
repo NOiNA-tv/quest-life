@@ -1,9 +1,10 @@
 // Choosing a date and an hour. Both open over whatever is on screen and answer with a value,
 // null (cleared) or undefined (cancelled).
+import { px } from './px.js';
 import { ymd, fromYmd, pad, DAYS, MONTHS, haptic } from './util.js';
 
-const KEYS = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm-9 3h2v2h-2zm0 3h2v2h-2zM8 8h2v2H8zm0 3h2v2H8zm-1 2H5v-2h2zm0-3H5V8h2zm9 7H8v-2h8zm0-4h-2v-2h2zm0-3h-2V8h2zm3 3h-2v-2h2zm0-3h-2V8h2z"/></svg>';
-const FACE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>';
+const KEYS = px('keyboard');
+const FACE = px('clock');
 
 let box = null;
 function ask(title, value, build) {
@@ -52,7 +53,7 @@ export const pickDate = value => ask('בחירת תאריך', value, el => {
   const today = ymd(new Date()); let sel = value || today, y = fromYmd(sel).getFullYear(), mo = fromYmd(sel).getMonth();
   const draw = () => {
     const first = new Date(y, mo, 1), n = new Date(y, mo + 1, 0).getDate(), s = fromYmd(sel), min = today.slice(0, 7), cur = `${y}-${pad(mo + 1)}`;
-    el.innerHTML = `<b class="dd">יום ${DAYS[s.getDay()]}, ${s.getDate()} ב${MONTHS[s.getMonth()]}</b><div class="mh"><button type="button" data-go="-1" aria-label="החודש הקודם" ${cur <= min ? 'disabled' : ''}>›</button><span aria-live="polite">${MONTHS[mo]} ${y}</span><button type="button" data-go="1" aria-label="החודש הבא">‹</button></div><div class="mg">${[...'אבגדהוש'].map(d => `<i>${d}</i>`).join('')}${'<span></span>'.repeat(first.getDay())}${Array.from({ length: n }, (_, i) => { const d = `${cur}-${pad(i + 1)}`; return `<button type="button" data-d="${d}" ${d < today ? 'disabled' : ''} aria-pressed="${d === sel}"${d === today ? ' class="now" aria-current="date"' : ''}>${i + 1}</button>`; }).join('')}</div>`;
+    el.innerHTML = `<b class="dd">יום ${DAYS[s.getDay()]}, ${s.getDate()} ב${MONTHS[s.getMonth()]}</b><div class="mh"><button type="button" data-go="-1" aria-label="החודש הקודם" ${cur <= min ? 'disabled' : ''}>${px('chevron-right')}</button><span aria-live="polite">${MONTHS[mo]} ${y}</span><button type="button" data-go="1" aria-label="החודש הבא">${px('chevron-left')}</button></div><div class="mg">${[...'אבגדהוש'].map(d => `<i>${d}</i>`).join('')}${'<span></span>'.repeat(first.getDay())}${Array.from({ length: n }, (_, i) => { const d = `${cur}-${pad(i + 1)}`; return `<button type="button" data-d="${d}" ${d < today ? 'disabled' : ''} aria-pressed="${d === sel}"${d === today ? ' class="now" aria-current="date"' : ''}>${i + 1}</button>`; }).join('')}</div>`;
   };
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { sel = b.dataset.d; haptic(6); } else { const d = new Date(y, mo + +b.dataset.go, 1); y = d.getFullYear(); mo = d.getMonth(); } const k = b.dataset.d ? `[data-d="${b.dataset.d}"]` : `[data-go="${b.dataset.go}"]`; draw(); el.querySelector(k)?.focus(); };
   draw(); return () => sel;

@@ -1,6 +1,7 @@
 // The shop: what coins can buy. A purchase is a row in the coin ledger, kept apart from what was earned,
 // so the lifetime total never drops; the wallet is what was earned minus what was spent.
 /* global QL */
+import { px } from './px.js';
 import { esc, ymd, fromYmd, addDays, longDate, uid } from './util.js';
 import { L, put, drop, has, pref, setPref, dayRows, sum, total, spent, bought } from './ledger.js';
 import { still, play, boing, dress as paint, coinSheet, CHEST_OPEN, pxsvg } from './fx.js';
@@ -58,7 +59,7 @@ ${hist.length ? `<h3>מה נקנה</h3><ul class="hist">${hist.map(r => { const 
     if (d.buy) return confirm(ctx, d.buy === 'shield' ? SHIELD : REAL.find(g => g.id === d.buy), dlg.scrollTop);
     if (d.draw) return slot(ctx, d.draw, dlg.scrollTop);
     if (d.k) { if (!owns(d.k, d.v)) { b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; } if (worn(d.k) === d.v) return; setPref('wear:' + d.k, d.v); play(d.k === 'coin' ? 'clink' : 'sand'); ctx.worn(); return again(); }
-    if (d.undo) { if (!b.classList.contains('sure')) { root.querySelectorAll('.sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'ביטול'; }); b.classList.add('sure'); b.textContent = 'בטוח? להחזיר'; return; } const r = L.rows[d.undo], n = drop(d.undo); play('undo'); ctx.worn(); ctx.bought(); again(); ctx.say('↩', 'הקנייה בוטלה', r.n, n); } };
+    if (d.undo) { if (!b.classList.contains('sure')) { root.querySelectorAll('.sure').forEach(x => { x.classList.remove('sure'); x.textContent = 'ביטול'; }); b.classList.add('sure'); b.textContent = 'בטוח? להחזיר'; return; } const r = L.rows[d.undo], n = drop(d.undo); play('undo'); ctx.worn(); ctx.bought(); again(); ctx.say('px:undo', 'הקנייה בוטלה', r.n, n); } };
   ctx.draw(drawer(root, ctx, w));
 }
 
@@ -75,7 +76,7 @@ function slot(ctx, k, top) { const s = SKINS[k], c = cost(k); let got = '';
 function confirm(ctx, g, top) {
   const w = wallet(), left = g.c - w, isS = g.id === 'shield', p = pace(ctx.day), l = isS ? ctx.rituals() : []; let h = null;
   const pic = isS ? 'shield' : g.v ? `${g.id}:${g.v}` : `e:${g.e}`;
-  const $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לחנות">›</button><h2 data-back>${g.n}</h2></div><div class="deal"><canvas class="${g.v && g.id !== 'coin' ? 'wide' : ''}" data-c="${pic}"></canvas>${price(g.c)}
+  const $$ = ctx.sheet(`<div class="hd"><button class="x2" data-back aria-label="חזרה לחנות">${px('chevron-right')}</button><h2 data-back>${g.n}</h2></div><div class="deal"><canvas class="${g.v && g.id !== 'coin' ? 'wide' : ''}" data-c="${pic}"></canvas>${price(g.c)}
 ${isS ? '<p>ברצף של שבוע מותרת החמצה אחת. המגן מכסה עוד אחת, ונשמר עד שהוא באמת מציל שבוע.</p>' : ''}</div>
 ${isS && left <= 0 ? `<h3>על איזה טקס לשמור?</h3><div class="ward">${l.map(x => `<button data-h="${esc(x.id)}" aria-pressed="false">${esc(x.emoji)} ${esc(x.name)}</button>`).join('') || '<p>צריך טקס אחד לפחות.</p>'}</div>` : ''}
 <button class="big" data-ok ${left > 0 || isS ? 'disabled' : ''}>${left > 0 ? `חסרים ${num(left)}${p ? ` · ${span(Math.ceil(left / p))}` : ''}` : 'לקנות'}</button>${left > 0 ? '' : `<p class="after">יישארו בארנק <bdi>${num(-left)}</bdi></p>`}`, g.n, 'shop');
