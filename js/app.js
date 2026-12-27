@@ -253,7 +253,7 @@ function journey() {
 function panes() {
   if (tab === 0) return journey(); const plus = 'style="place-items:center;justify-content:center;align-items:center"';
   if (tab === 1) {
-    const l = rituals(), cells = l.map(h => tile(h, power(h, seenDay()))).join('');
+    const l = rituals(), cells = l.map(h => { const c = power(h, seenDay()); return tile(h, c && c.left <= 7 ? c : null); }).join(''); /* a long cycle rests dry until its last week */
     return `<div class="tools"><button data-add="h" aria-label="טקס חדש">${PLUS}</button><button data-edit aria-label="${editing ? 'שמירת הסידור' : 'עריכת טקסים'}" aria-pressed="${editing}">${editing ? `${OK}<small>שמור</small>` : PEN}</button>${editing || ago ? '' : `<button data-plan aria-label="${todayPlan()?.n ? `תוכנית היום: ${todayPlan().n} טקסים, לשינוי` : 'תוכנית היום'}">${px('flag')}</button>`}${editing ? '' : `<button class="ago${ago ? ' past' : ''}" data-ago="${(ago + 1) % 3}" aria-label="מסמנים ל${ago ? PAST[ago] : 'היום'}. מעבר ל${PAST[(ago + 1) % 3] || 'היום'}"><small>${ago ? 'מסמנים ל' + PAST[ago] : 'היום'}</small><i>${PAGE}<b>${seenDay().getDate()}</b></i></button>`}</div><div class="grid rg ${editing ? 'ed' : ''}">${cells}</div>${l.length ? '' : '<p class="none">עוד אין טקסים. הראשון מתחיל בפלוס.</p>'}`;
   }
   const { all: a } = bounties(); return `<div class="grid t3">${a.map(bounty).join('')}<button class="q add" data-add="t" aria-label="משימה חדשה" ${plus}>${PLUS}</button></div>${!hasTaskList() && !state.loading ? `<p class="none">כאן מופיעות רק משימות מהרשימה <bdi>${TASK_LIST}</bdi> ב־Google Tasks. היא תיווצר עם המשימה הראשונה.</p>` : ''}`;

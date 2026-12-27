@@ -121,7 +121,7 @@ export const CYCLES = { week: 'שבוע', '2weeks': 'שבועיים', month: 'ח
 export function charge(period, last, from, d) {
   const base = last || from; if (!base) return { f: 1, left: 0 };
   const due = addPeriod(base, period), left = daysBetween(d, due);
-  return { f: last ? Math.max(0, Math.min(1, 1 - left / Math.max(1, daysBetween(base, due)))) : 1, left: last ? left : Math.min(0, left) };
+  return { f: last ? Math.max(0, Math.min(1, 1 - left / Math.max(1, Math.min(7, daysBetween(base, due))))) : 1, /* it fills over the last week only */ left: last ? left : Math.min(0, left) };
 }
 
 // calendar-aligned window that contains `d`
